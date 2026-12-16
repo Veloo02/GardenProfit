@@ -37,6 +37,17 @@ public final class Valuer {
 		return Double.isNaN(v) ? 0 : v;
 	}
 
+	public String displayName(String key) {
+		if (key == null) return "Coins";
+		return switch (key) {
+			case BRASS -> "Brass";
+			case MEDAL_GOLD -> "Gold medal";
+			case MEDAL_SILVER -> "Silver medal";
+			case MEDAL_BRONZE -> "Bronze medal";
+			default -> source.displayName(key);
+		};
+	}
+
 	public boolean known(String key) {
 		return !Double.isNaN(incomeRaw(key));
 	}

@@ -1,0 +1,78 @@
+package dev.gardenprofit.core.track;
+
+import dev.gardenprofit.core.price.Valuer;
+import dev.gardenprofit.core.text.Fmt;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** T13: Zeilen des HUD-Panels mit Minecraft-Farbcodes (docs/HUD.md). Leere Zeilen und abgeschaltete Quellen fehlen. */
+public final class PanelLines {
+	private PanelLines() {
+	}
+
+	public static List<String> build(GardenTracker t, boolean simulating) {
+		Settings st = t.settings();
+		Valuer v = t.valuer();
+		Ledger session = t.sessions().session(), total = t.sessions().total();
+		Ledger rows = st.rowsShowTotal && !simulating ? total : session;
+		List<String> out = new ArrayList<>();
+		out.add("§e§lGarden Profit Tracker" + (simulating ? " §7(sim)" : ""));
+		if (!st.enabled) {
+			out.add("§7Tracking paused");
+			return out;
+		}
+		for (Source s : Source.values()) {
+			if (!st.on(s)) continue;
+			double val = rows.value(s, v);
+			long n = rows.count(s);
+			if (!s.cost) {
+				if (Math.round(val) == 0) continue;
+				String extra = switch (s) {
+					case PESTS -> n > 0 ? " §8(" + n + (n == 1 ? " kill)" : " kills)") : "";
+					case VISITORS -> n > 0 ? " §8(" + n + ")" : "";
+					default -> "";
+				};
+				out.add("§7" + s.label + ": §6" + Fmt.shortNumber(val) + extra);
+			} else if (s == Source.COMPOSTER_INPUT) {
+				if (val > 0) out.add("§aComposter input: §7(§c-" + Fmt.shortNumber(val) + "§7)");
+			} else if (n > 0) {
+				out.add("§a" + s.label + ": §a" + n + " §7(§c-" + Fmt.shortNumber(val) + "§7)");
+			}
+		}
+		if (t.noCultivating() && st.on(Source.FARMING)) out.add("§cNo Cultivating – farming not counted");
+		double profit = session.profit(v, st::on);
+		double perHour = session.perHour(v, st::on);
+		out.add("§eSession Profit: §6" + Fmt.grouped(Math.round(profit)) + " coins");
+		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.grouped(Math.round(perHour)) + " coins"));
+		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.grouped(Math.round(total.profit(v, st::on))) + " coins");
+		return out;
+	}
+
+	/** B3: Aufschlüsselung (für Chat und Menüseite), ohne Farbcodes-Abhängigkeit im Inhalt. */
+	public static List<String> breakdown(GardenTracker t, boolean useTotal) {
+		Settings st = t.settings();
+		Valuer v = t.valuer();
+		Ledger l = useTotal ? t.sessions().total() : t.sessions().session();
+		List<String> out = new ArrayList<>();
+		out.add("§e§l" + (useTotal ? "Total" : "Session") + " breakdown §7(active " + Fmt.duration(l.activeMs) + ")");
+		for (Source s : Source.values()) {
+			if (!st.on(s) || !l.has(s)) continue;
+			double val = l.value(s, v);
+			out.add((s.cost ? "§c" : "§a") + s.label + ": " + (s.cost ? "-" : "") + Fmt.shortNumber(val)
+					+ (l.count(s) > 0 ? " §8(" + l.count(s) + ")" : ""));
+			for (Ledger.Line line : l.breakdown(s, v)) {
+				if (line.item() == null) {
+					out.add("  §7Coins: §6" + Fmt.shortNumber(line.coins()));
+					continue;
+				}
+				String name = v.displayName(line.item());
+				String each = line.amount() > 0 && line.item() != null ? " §8@ " + Fmt.shortNumber(line.coins() / line.amount()) : "";
+				out.add("  §7" + Fmt.grouped(line.amount()) + "x " + name + "§7: §6" + Fmt.shortNumber(line.coins()) + each
+						+ (line.known() ? "" : " §c?"));
+			}
+		}
+		out.add("§eProfit: §6" + Fmt.grouped(Math.round(l.profit(v, st::on))) + " coins");
+		return out;
+	}
+}

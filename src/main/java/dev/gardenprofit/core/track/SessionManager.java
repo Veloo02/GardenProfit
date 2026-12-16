@@ -33,6 +33,11 @@ public final class SessionManager {
 		return total;
 	}
 
+	/** Die echte Session (auch während der Simulation) – zum Speichern. */
+	public Ledger realSession() {
+		return simulating ? stashed : session;
+	}
+
 	public boolean simulating() {
 		return simulating;
 	}

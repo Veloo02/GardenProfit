@@ -1,0 +1,98 @@
+package dev.gardenprofit.mc;
+
+import dev.gardenprofit.GardenProfit;
+import dev.gardenprofit.core.parse.SidebarParser;
+import dev.gardenprofit.core.parse.VisitorOfferParser;
+import dev.gardenprofit.core.text.Text;
+import dev.gardenprofit.core.track.ConsumableWatcher;
+import dev.gardenprofit.core.track.GardenTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Liest jeden Tick, was das Spiel ohnehin zeigt (Sidebar, gehaltenes Werkzeug, eigenes Inventar, offenes Visitor-Menü)
+ * und gibt es an den {@link GardenTracker}. Nur lesen: keine Klicks, keine Pakete.
+ */
+public final class GameReader {
+	private static final int SIDEBAR_EVERY = 10;
+	private static final int DROP_TICKS = 10;
+	private static int tick;
+	private static int lastDropTick = -1000;
+	private static int lastOfferHash;
+
+	private GameReader() {
+	}
+
+	public static void tick(Minecraft mc) {
+		tick++;
+		if (mc.player == null || mc.level == null) return;
+		GardenTracker t = GardenProfit.tracker();
+		long now = GardenProfit.now();
+		if (mc.options.keyDrop.isDown()) lastDropTick = tick;
+		var screen = mc.gui.screen();
+		boolean menuOpen = screen instanceof AbstractContainerScreen<?> && !(screen instanceof InventoryScreen);
+
+		if (tick % SIDEBAR_EVERY == 0) {
+			SidebarParser.Info info = SidebarParser.parse(SidebarReader.rawLines(mc));
+			PriceService.fast = info.inGarden();
+			t.onSidebar(info, menuOpen, now);
+		}
+		if (!t.inGarden()) return;
+
+		// Werkzeug (T1/T3)
+		ItemStack held = mc.player.getMainHandItem();
+		CompoundTag tag = ItemData.tag(held);
+		String id = ItemData.skyblockId(tag);
+		String uuid = tag.getStringOr("uuid", "");
+		boolean night = Math.floorMod(mc.level.getDefaultClockTime(), 24000L) >= 12000;
+		t.onHeldTool(id, uuid.isEmpty() ? id : uuid, ItemData.cultivating(tag), ItemData.bountiful(tag), night, now);
+
+		// Consumables (T6): nur beobachtete IDs zählen
+		Set<String> ids = t.settings().consumables.stream().map(c -> c.id).collect(Collectors.toSet());
+		Map<String, Integer> counts = new HashMap<>();
+		List<ItemStack> inv = mc.player.getInventory().getNonEquipmentItems();
+		for (ItemStack s : inv) {
+			if (s.isEmpty()) continue;
+			String sid = ItemData.skyblockId(ItemData.tag(s));
+			if (ids.contains(sid)) counts.merge(sid, s.getCount(), Integer::sum);
+		}
+		t.onInventory(counts, screen != null, tick - lastDropTick <= DROP_TICKS, now);
+
+		// Visitor-Menü (G9)
+		if (screen instanceof AbstractContainerScreen<?> cs && !(screen instanceof InventoryScreen)) readVisitor(t, cs, now);
+	}
+
+	private static void readVisitor(GardenTracker t, AbstractContainerScreen<?> cs, long now) {
+		for (Slot slot : cs.getMenu().slots) {
+			ItemStack s = slot.getItem();
+			if (s.isEmpty() || !Text.clean(s.getHoverName().getString()).equals("Accept Offer")) continue;
+			List<String> lore = ItemData.lore(s);
+			int hash = lore.hashCode() * 31 + cs.getTitle().getString().hashCode();
+			if (hash == lastOfferHash && tick % 20 != 0) return;
+			lastOfferHash = hash;
+			var offer = VisitorOfferParser.parse(lore);
+			t.onVisitorOffer(Text.clean(cs.getTitle().getString()), offer, now);
+			return;
+		}
+	}
+
+	/** Welt-/Serverwechsel. */
+	public static void reset() {
+		lastOfferHash = 0;
+	}
+
+	/** Für den Hinweis im Menü: beobachtete Consumables. */
+	public static List<ConsumableWatcher.Tracked> tracked() {
+		return GardenProfit.tracker().settings().consumables;
+	}
+}

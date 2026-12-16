@@ -130,7 +130,7 @@ public final class GardenTracker {
 		if (clean == null || clean.isEmpty()) return;
 		purse.onChat(clean, now);
 		// G23 Kaufpreis merken – überall, nicht nur in der Garden (gekauft wird im Hub/AH)
-		ChatLines.purchase(clean).ifPresent(p -> consumables.onPurchase(p.item(), p.amount(), p.unitPrice()));
+		if (!sessions.simulating()) ChatLines.purchase(clean).ifPresent(p -> consumables.onPurchase(p.item(), p.amount(), p.unitPrice()));
 		ChatLines.buff(clean).ifPresent(e -> consumables.onBuff(e, now));
 		contests.onChat(clean, now).ifPresent(c -> bookContest(c, now));
 		if (!inGarden) return;
@@ -178,10 +178,8 @@ public final class GardenTracker {
 	private void bookVisitor(Offer o) {
 		count(Source.VISITORS, 1);
 		for (ItemAmount r : o.rewards()) income(Source.VISITORS, r.item(), r.amount());
-		for (ItemAmount r : o.required()) {
-			cost(Source.VISITOR_ITEMS, r.item(), r.amount(), Double.NaN);
-			count(Source.VISITOR_ITEMS, r.amount());
-		}
+		for (ItemAmount r : o.required()) cost(Source.VISITOR_ITEMS, r.item(), r.amount(), Double.NaN);
+		if (!o.required().isEmpty()) count(Source.VISITOR_ITEMS, 1); // HUD: „Visitor items: N“ = bediente Visitors
 	}
 
 	private void bookContest(ContestClaimParser.Claim c, long now) {

@@ -4,4 +4,9 @@ package dev.gardenprofit.core.price;
 public interface PriceSource {
 	/** @return Preise oder {@link Quote#NONE} */
 	Quote quote(String itemKey);
+
+	/** Anzeigename für einen Schlüssel (ID → „Enchanted Potato“), Standard: Schlüssel selbst. */
+	default String displayName(String itemKey) {
+		return itemKey;
+	}
 }

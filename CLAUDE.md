@@ -5,9 +5,14 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (16.12.2026)
-- Nur Planung: noch kein Code. Alles für den Start liegt in diesem Ordner.
-- Vorlage für Gerüst und Hilfsklassen: BlazeUtils (gleicher Nutzer) – Code wird **hierher kopiert**, nicht verknüpft.
+## Stand (16.12.2026, 0.1.0) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2, **52 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+- Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
+- Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- Vorlage BlazeUtils: Stand Commit `434e26d` (nur gelesen, dort nichts geändert).
+- Aufbau: Logik komplett in `core/` (ohne Minecraft): `track/GardenTracker` ist die zentrale Klasse (Chat, Sidebar, Werkzeug, Inventar, Visitor-Angebot → Buchungen), `track/PanelLines` baut die HUD-Zeilen, `parse/Patterns` hält alle Spieltext-Muster (in `config.json` → `patterns` überschreibbar). `mc/GameReader` liest jeden Tick, `mc/ChatHook` liest Chat (blendet nie aus).
+- Annahmen bis zur Antwort des Nutzers (siehe UEBERGABE.md §5): Visitor-Kosten = Instant Buy; Bountiful nur mit Bountiful-Reforge (`custom_data.modifier`), keine Zeile „Farming coins“; kein `history.json`; ein Stand für alle Profile; kein Pausenmenü-Knopf; Menü-Taste ohne Belegung; Medaillen Standard aus.
+- Testen ohne Hypixel: `./gradlew runClient` → Welt → `/gp sim` (45 s, eigene Session, nie ins Total; ohne geladene Preise Demo-Preise), `/gp sim stop`.
 
 ## Wichtigste Regel: KLEIN bleiben (Nutzerwunsch)
 „Die Mod soll nicht so eskalieren mit Settings, es soll nur Profit-Tracker sein.“
