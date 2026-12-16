@@ -1,0 +1,79 @@
+# Datenmodell – Buchungen, Session, aktive Zeit, Speichern
+
+Ziel: so wenig Logik wie möglich, alles in `core/` ohne Minecraft-Code und mit JUnit testbar.
+
+## 1. Eine Buchung = ein Eintrag im Kassenbuch
+```java
+record Entry(
+    long timeMs,        // Echtzeit
+    Source source,      // FARMING, BOUNTIFUL, PESTS, VISITORS, CONTESTS, GREENHOUSE, COMPOSTER,
+                        // SPRAYS, CONSUMABLES, VISITOR_ITEMS, COMPOSTER_INPUT
+    String itemId,      // z. B. "ENCHANTED_POTATO", "SKYBLOCK_COPPER"; null bei reinen Coins
+    long amount,        // Stückzahl (bei Coins: Coins)
+    boolean cost,       // true = Kosten (wird abgezogen)
+    double frozenPrice  // NaN = live bewerten; sonst fester Stückpreis (Kosten werden beim Buchen eingefroren)
+) {}
+```
+- **Einnahmen** werden mit **Live-Preisen** bewertet (wie BlazeUtils `SessionProfit`: bei jedem Neuzeichnen neu bewertet, Preise ändern sich → Profit passt sich an).
+- **Kosten** frieren den Preis beim Buchen ein (das Geld ist schon weg).
+- Coins (Bountiful, Pest-Coins) haben `itemId = null` und zählen 1:1.
+
+Nicht jede Buchung einzeln speichern (bei Farming wären das tausende). Stattdessen **Summen** je `(source, itemId, cost)`:
+```java
+final class Ledger {
+    Map<Key, Long> amounts;          // Key = source + itemId + cost
+    Map<Key, Double> frozenCoins;    // nur für Kosten: Summe amount × frozenPrice
+    long activeMs;                   // aktive Zeit
+    long pestKills, spraysUsed, visitorsAccepted, contestsClaimed; // Zähler für die Anzeige
+    void add(Entry e) { … }
+    double income(Prices p), costs(Prices p), profit(Prices p), perHour(Prices p);
+}
+```
+Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in beide.
+- `session` bewertet Einnahmen live (s. o.).
+- `total` läuft über Wochen; dort wird **jede Buchung beim Buchen mit dem aktuellen Preis eingefroren** (sonst würde der Gesamtwert alter Ernten mit jedem Preissprung schwanken). Technisch: `total` speichert je Quelle nur Coins (`double`) plus die Zähler.
+
+## 2. Session
+- Neue Session: per Knopf „Reset session“ und automatisch, wenn man **länger als 30 min nicht in der Garden** war (Einstellung „New session after … min away“, 0 = nie automatisch). Beim Spielstart wird die gespeicherte Session fortgesetzt, wenn ihre letzte Aktivität weniger als diese 30 min her ist, sonst beginnt eine neue.
+- Die letzte Session wird beim Start einer neuen in `history.json` angehängt (max. 50 Einträge: Datum, Dauer, Profit, Profit/h je Quelle). Kein eigenes Verlaufs-Menü – nur für später/Export. ❓ Nutzer fragen, ob er so was überhaupt will; sonst weglassen.
+
+## 3. Aktive Zeit (Pro-Stunde-Basis, Nutzerwunsch „nur aktive Zeit“)
+- Die Uhr läuft nur, wenn **beides** gilt:
+  1. man ist in der Garden (G16), und
+  2. die letzte **Aktivität** ist höchstens `afkSeconds` her (Standard **60 s**, wie SkyHanni-Tracker; Einstellung).
+- Aktivität = einer dieser Fälle: Cultivating-Zähler steigt (Q1), Pest-Kill (G1), Spray (G4), Visitor-Menü geöffnet/angenommen (G9/G10), Greenhouse-Ernte (Q7), Contest abgeholt (G11), Composter-Menü (G17).
+- Wenn die Uhr nach AFK wieder anläuft, zählt die Pause **nicht** nachträglich.
+- Bei Zeit < 60 s zeigt `Profit Per Hour` „–“ statt einer riesigen Zahl.
+- Uhr mit simulierbarer Zeitquelle (`LongSupplier now`) bauen → testbar wie BlazeUtils `Session`/`UndoAfkTest`.
+
+## 4. Preise
+- BlazeUtils `PriceService` übernehmen (Bazaar alle 15 s, Item-Namen → IDs über Hypixel-Items-API, Lowest BIN über Moulberry, Offline-Cache `prices.json`).
+- Benötigte Preisarten je Item: **Sell Offer**, **Instant Sell**, **Instant Buy** (für Kosten), **NPC** (aus Items-API `npc_sell_price`), **Lowest BIN**.
+- Einstellung „Price source“ (gilt für Einnahmen): `Sell Offer` (Standard) / `Instant Sell` / `NPC`. Fällt eine Art aus → nächste (Sell Offer → Instant Sell → Lowest BIN → NPC → 0).
+- Kosten: gemerkter echter Kaufpreis (nur Consumables, `PROFITQUELLEN.md` K2) → `Instant Buy` → `Lowest BIN` → 0.
+- Brass: Einstellung „Brass value“ – Auto (Green-Thumb-I-Preis ÷ 1500), Custom (fester Wert), Off (0).
+- Medaille (nur wenn „Count medals“ an): Ticket-Gegenwert Gold 16, Silber 4, Bronze 2 (❓ im Anita-Menü prüfen) × `JACOBS_TICKET`-Preis.
+- Unbekannter Preis → Wert 0, Item in `/gardenprofit breakdown` mit „?“ markieren, nie den Profit mit NaN kaputtmachen.
+
+## 5. Speichern
+`config/gardenprofit/`
+- `config.json` – die paar Einstellungen + HUD-Position.
+- `total.json` – Gesamt-Ledger (atomar schreiben wie BlazeUtils `ConfigManager`: temp-Datei + rename).
+- `session.json` – laufende Session (damit ein Absturz/Relog sie nicht löscht; beim Start: wenn jünger als 30 min → fortsetzen).
+- `history.json` – siehe oben (optional).
+- `prices.json` – Preis-Cache.
+- Speichern: alle 60 s, beim Verlassen der Welt und beim Beenden.
+- **Pro Profil?** Hypixel-Profile (Co-op, Ironman) ❓ Nutzer fragen. Erstmal: ein Gesamtstand für alles.
+
+## 6. Doppelzählung vermeiden – Entscheidungstabelle
+| Fall | Regel |
+|---|---|
+| Pest-Drop kommt per Chat **und** in der Sack-Meldung | Nur Chat (G1/G2). Sack-Meldungen werden nur für Greenhouse (Q7) und Composter (Q8) gelesen. |
+| Farming-Crops landen in Sacks | Nur Werkzeug-Zähler (Q1). Sack-Zeilen mit Crops ignorieren, außer Q7-Regel greift. |
+| Purse steigt beim Farmen | Bountiful nur, wenn Betrag ≈ 0,2 × Crops seit letzter Gutschrift (±50 %). Sonst nicht buchen. |
+| Purse steigt nach Pest-Kill | Pest-Coins nur 1.000–10.000 und ≤ 2 s nach Kill. |
+| Purse steigt durch Verkauf/Bank/AH | Nie buchen: nur ohne offenes Menü und nicht in 5 s nach Menü-Schließen (BlazeUtils `MobCoins`-Logik). |
+| Visitor-Belohnung im Chat und im gelesenen Angebot | Nur das Angebot (G9); Chat nur als Fallback. |
+| Rare Crop im Greenhouse | Zählt als Farming (Chat ist eindeutig), nicht als Greenhouse. |
+| Item verschwindet, weil man es in den Composter füllt | Composter-Menü offen → Q8-Kosten, nicht K2. |
+| Item verschwindet beim Visitor | Visitor-Menü offen → schon in K3 enthalten, nicht K2. |

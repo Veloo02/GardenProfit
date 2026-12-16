@@ -1,0 +1,91 @@
+# GardenProfit – Anweisungen für Claude Code
+
+Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker für die Garden (Farming, Bountiful, Pests, Visitors, Contests, Greenhouse, Composter, minus Kosten) mit Session-, Pro-Stunde- und Gesamtwert.
+
+**Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
+- **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
+
+## Stand (16.12.2026)
+- Nur Planung: noch kein Code. Alles für den Start liegt in diesem Ordner.
+- Vorlage für Gerüst und Hilfsklassen: BlazeUtils (gleicher Nutzer) – Code wird **hierher kopiert**, nicht verknüpft.
+
+## Wichtigste Regel: KLEIN bleiben (Nutzerwunsch)
+„Die Mod soll nicht so eskalieren mit Settings, es soll nur Profit-Tracker sein.“
+- Genau **ein** HUD-Panel (`docs/HUD.md`), **eine** Einstellungsseite (`FEATURES.md` E1–E12), fünf Befehle.
+- Keine Extras aus BlazeUtils (Sounds, Erfolge, Ziele, Profile, Farbwähler, Webhooks, Assistenten, Trainer …).
+- Neue Ideen: **erst den Nutzer fragen**, nicht einfach bauen.
+
+| Datei | Inhalt |
+|---|---|
+| `FEATURES.md` | Was gebaut wird (Tracker T1–T14, Einstellungen, Befehle), Prio, Abnahme |
+| `docs/PROFITQUELLEN.md` | Jede Einnahme-/Kostenquelle: Erkennung, Bewertung, Sonderfälle |
+| `docs/HYPIXEL-SIGNALE.md` | Spieltexte G1–G23 mit Beispielzeilen (→ JUnit) und Status ✅/❓, Dump-Plan |
+| `docs/DATENMODELL.md` | Kassenbuch, Session, aktive Zeit, Preise, Speichern, Regeln gegen Doppelzählung |
+| `docs/HUD.md` + `docs/mockup-hud.png` | So sieht das Panel aus (Vorbild: `docs/referenz/`) |
+| `docs/WIEDERVERWENDEN.md` | Was aus BlazeUtils kopiert wird, Vorlagen aus anderen Mods |
+| `docs/TESTFAELLE.md` | Eingabe → erwartete Buchung, direkt als JUnit-Tests |
+
+## Über den Nutzer
+- Azubi Fachinformatiker für Systemintegration, spielt Hypixel SkyBlock auf **Minecraft Java 26.2**.
+- Mit ihm **Deutsch**, kurz und praktisch. Bei Unklarheiten fragen statt raten; er liefert Dumps (`/gardenprofit dump`).
+- Er will nach jedem Update den **Download-Link** der Jar (wie bei BlazeUtils: Jar nach `download/gardenprofit.jar` kopieren, pushen, Link mit `main` und mit Commit-Hash nennen). Version in `gradle.properties` bei jedem Update erhöhen.
+- Er nutzt den Composter kaum → Composter zuletzt.
+
+## Sprache im Projekt
+- Alles, was der Spieler sieht (HUD, Menü, Chat): **Englisch**, kurz, SkyHanni-Stil.
+- Code Englisch, Kommentare/Doku Deutsch.
+
+## Technik (wie BlazeUtils, dort verifiziert)
+| Was | Version |
+|---|---|
+| Minecraft | 26.2 (nicht obfuskiert: Mojang-Namen, keine `mappings`-Zeile, `implementation` statt `modImplementation`) |
+| Java | 25 |
+| Fabric Loader | 0.20.1 |
+| Fabric Loom | 1.19-SNAPSHOT, Plugin-ID `net.fabricmc.fabric-loom` |
+| Fabric API | 0.161.2+26.2 |
+| Gradle | 9.8.2 |
+- HUD-Klasse heißt `GuiGraphicsExtractor`, IDs `Identifier`. Farben ARGB → Alpha `0xFF…` nicht vergessen.
+- Abhängigkeiten: nur Fabric API (+ JUnit 5 für Tests). Kein Kotlin, keine Config-Bibliothek.
+
+## Hypixel-Regeln (hart)
+1. **Keine Automatisierung:** nie klicken, Tasten drücken, Slots wechseln, Befehle/Chat senden, Menüs bedienen.
+2. **Server-Kommunikation nicht verändern:** keine Pakete senden/abfangen/verzögern. Mixins nur lesend, `"defaultRequire": 0`.
+3. **Nichts Unsichtbares anzeigen.** 4. **Keine Spielmechanik ändern.**
+5. Erlaubt: Infos, die das Spiel ohnehin zeigt (Chat inkl. Hover, Sidebar, Tab-Liste, eigenes Inventar, offene Menüs), anders darstellen und zusammenrechnen.
+6. GardenProfit blendet **keinen** Chat aus.
+
+## Architektur
+```
+dev.gardenprofit
+├── GardenProfitClient     Einstieg: Events, HUD, Befehle registrieren
+├── GardenProfit           zentrale Objekte (Tracker, Preise, Config)
+├── core/                  REINES JAVA + JUnit
+│   ├── text/              Text, Numbers, Fmt (aus BlazeUtils)
+│   ├── crop/              CropType (Werkzeug → Crop → Item-ID, Basis-Drops)
+│   ├── parse/             PestParser, SprayParser, RareCropParser, VisitorOfferParser,
+│   │                      ContestClaimParser, SackChangeParser, BuffParser, SidebarParser
+│   ├── track/             Ledger, Source, Entry, ActiveClock, SessionManager,
+│   │                      FarmingCounter, BountifulMatcher, PurseWatcher, ConsumableWatcher
+│   └── price/             Prices (Interface), PricePick, BrassValue
+├── mc/                    Minecraft lesen: ChatHook, SidebarReader, TabReader, MenuReader,
+│                          HeldItemReader, InventoryWatcher, PriceService, DumpWriter, Simulation
+├── hud/                   ProfitPanel (zeichnet), HudEditorScreen
+├── gui/                   SettingsScreen (eine Seite)
+├── config/                Config, ConfigManager, LedgerStore
+└── command/               GardenProfitCommand (/gardenprofit, /gp)
+```
+**Regeln**
+- Jede Beispielzeile aus `HYPIXEL-SIGNALE.md` wird ein JUnit-Test im passenden Parser.
+- Erst `core/` + Test, dann anbinden, dann Schalter.
+- `§`-Codes entfernen, trimmen, dann vergleichen; `startsWith`/`matches`, nie `contains`.
+- Spieltexte als Standardmuster in die Config (änderbar ohne Update).
+- Nichts darf crashen: Reader in try/catch, Fehler einmal loggen.
+- Netzwerk nur asynchron (Preise).
+- Doppelzählung: Entscheidungstabelle in `docs/DATENMODELL.md` §6 ist verbindlich.
+
+## Arbeitsweise
+1. Projekt aus BlazeUtils-Gerüst aufsetzen (`docs/WIEDERVERWENDEN.md`), `./gradlew build` grün.
+2. Meilenstein 1 (alle **M** aus `FEATURES.md`), dabei `/gardenprofit sim` früh bauen.
+3. Jar an den Nutzer, Dump nach `HYPIXEL-SIGNALE.md` → Dump-Plan anfordern, ❓ auflösen.
+4. Meilenstein 2 (**S**: Contests, Greenhouse), dann 3 (**K**: Composter).
+5. Code aus SkyHanni/Skyblocker/NoFrills (GPL/LGPL) nur lesen, nicht kopieren.

@@ -1,0 +1,38 @@
+# HUD – genau ein Panel
+
+Vorbild vom Nutzer: `referenz/profit-anzeige-vorbild.png` (SkyHanni Pest Profit Tracker). Kostenbeispiel: `referenz/kosten-beispiel-stinky-cheese.png`.
+Mockup: `mockup-hud.png`.
+
+![Mockup](mockup-hud.png)
+
+## Zeilen (in dieser Reihenfolge)
+| Zeile | Format (Minecraft-Farbcodes) | Wann sichtbar |
+|---|---|---|
+| Titel | `§e§lGarden Profit Tracker` | immer |
+| Farming | `§7Farming: §6<Wert>` (Crops + Rare Crops + Crop Fever) | Wert ≠ 0 |
+| Bountiful | `§7Bountiful: §6<Wert>` | Wert ≠ 0 |
+| Pests | `§7Pests: §6<Wert> §8(<N> kills)` | Wert ≠ 0 |
+| Visitors | `§7Visitors: §6<Wert> §8(<N>)` | Wert ≠ 0 |
+| Contests | `§7Contests: §6<Wert>` | Wert ≠ 0 |
+| Greenhouse | `§7Greenhouse: §6<Wert>` | Wert ≠ 0 |
+| Composter | `§7Composter: §6<Wert>` | Wert ≠ 0 |
+| Sprays | `§aSprays used: §a<N> §7(§c-<Kosten>§7)` – **genau wie Screenshot** | N > 0 |
+| Consumables | `§aConsumables: §a<N> §7(§c-<Kosten>§7)` | N > 0 |
+| Visitor items | `§aVisitor items: §a<N> §7(§c-<Kosten>§7)` | N > 0 |
+| Composter input | `§aComposter input: §7(§c-<Kosten>§7)` | Kosten > 0 |
+| Session | `§eSession Profit: §6<Zahl mit Tausenderpunkten> coins` | immer |
+| Pro Stunde | `§eProfit Per Hour: §6<Zahl> coins` („–“ unter 60 s aktiver Zeit) | immer |
+| Gesamt | `§eTotal Profit: §6<Zahl> coins` | immer |
+
+- Werte in den Quellenzeilen kurz (`12.4M`, `820k`, `4.8k`), die drei Summenzeilen ausgeschrieben mit Tausendertrennern – wie im Vorbild. BlazeUtils `core/text/Numbers` + `Fmt` übernehmen.
+- Quellenzeilen zeigen die **Session**. Eine Einstellung „Show rows for: Session / Total“ (Standard Session).
+- Leere Zeilen weglassen, damit das Panel klein bleibt.
+- Abgeschaltete Quellen (Einstellungen) erscheinen nicht und zählen nicht.
+- Sichtbar nur in der Garden (Einstellung „Only in Garden“, Standard an). Optional „Hide while farming“ (Standard aus).
+- Kein Hintergrund-Kasten nötig (Vorbild hat keinen). Text mit Schatten.
+
+## Verschieben/Skalieren
+- HUD-Editor aus BlazeUtils übernehmen, aber nur für dieses eine Element: ziehen, Mausrad = Skalieren, Rechtsklick = zurücksetzen. Öffnen über Knopf „Edit position“ in den Einstellungen.
+
+## Detail (statt Hover – hält es einfach)
+- `/gardenprofit breakdown` schreibt die Aufschlüsselung in den Chat: je Quelle die Items mit Menge × Preis, Kosten je Item, aktive Zeit. Gleicher Inhalt als Seite „Breakdown“ im Menü.
