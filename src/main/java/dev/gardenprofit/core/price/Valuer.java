@@ -1,0 +1,94 @@
+package dev.gardenprofit.core.price;
+
+import dev.gardenprofit.core.crop.CropType;
+
+/**
+ * Bewertet Items in Coins – mit Sonderfällen Brass, Medaillen, Crops (Enchanted-Form ÷ 160) und wertlosen Dingen.
+ * Unbekannter Preis → 0 (nie NaN nach außen), {@link #known(String)} sagt, ob ein Preis gefunden wurde.
+ */
+public final class Valuer {
+	public static final String BRASS = "SKYBLOCK_COPPER";
+	public static final String GREEN_THUMB = "ENCHANTMENT_GREEN_THUMB_1";
+	public static final String TICKET = "JACOBS_TICKET";
+	public static final String MEDAL_GOLD = "MEDAL_GOLD", MEDAL_SILVER = "MEDAL_SILVER", MEDAL_BRONZE = "MEDAL_BRONZE";
+	/** Brass für Green Thumb I im SkyMart. */
+	public static final double GREEN_THUMB_BRASS = 1500;
+
+	private final PriceSource source;
+	public PriceMode mode = PriceMode.SELL_OFFER;
+	public BrassMode brassMode = BrassMode.AUTO;
+	public double brassCustom = 0;
+	public boolean countMedals = false;
+
+	public Valuer(PriceSource source) {
+		this.source = source;
+	}
+
+	/** Wert eines Stücks als Einnahme (0 wenn unbekannt). */
+	public double income(String key) {
+		double v = incomeRaw(key);
+		return Double.isNaN(v) ? 0 : v;
+	}
+
+	/** Wert eines Stücks als Kosten (0 wenn unbekannt). */
+	public double cost(String key) {
+		if (key == null) return 1;
+		double v = PricePick.cost(source.quote(key));
+		return Double.isNaN(v) ? 0 : v;
+	}
+
+	public boolean known(String key) {
+		return !Double.isNaN(incomeRaw(key));
+	}
+
+	double incomeRaw(String key) {
+		if (key == null) return 1; // reine Coins
+		if (key.endsWith(" (donated)")) return 0; // automatisch gespendet: nicht verkaufbar
+		switch (key) {
+			case BRASS -> {
+				return brass();
+			}
+			case MEDAL_GOLD, MEDAL_SILVER, MEDAL_BRONZE -> {
+				if (!countMedals) return 0;
+				double t = PricePick.income(source.quote(TICKET), mode);
+				if (Double.isNaN(t)) return Double.NaN;
+				return t * medalTickets(key);
+			}
+			default -> {
+			}
+		}
+		double v = PricePick.income(source.quote(key), mode);
+		// Crops: Spieler verkaufen meist die Enchanted-Form → Maximum aus Basis-Crop und Enchanted ÷ Faktor (nicht bei NPC)
+		CropType crop = CropType.byItemId(key);
+		if (crop != null && crop.enchantedId != null && mode != PriceMode.NPC) {
+			double e = PricePick.income(source.quote(crop.enchantedId), mode);
+			if (Quote.ok(e)) {
+				double per = e / crop.enchantedFactor;
+				if (Double.isNaN(v) || per > v) v = per;
+			}
+		}
+		return v;
+	}
+
+	/** Wert pro Brass. */
+	public double brass() {
+		return switch (brassMode) {
+			case OFF -> 0;
+			case CUSTOM -> Math.max(0, brassCustom);
+			case AUTO -> {
+				double gt = PricePick.income(source.quote(GREEN_THUMB), PriceMode.SELL_OFFER);
+				yield Double.isNaN(gt) ? Double.NaN : gt / GREEN_THUMB_BRASS;
+			}
+		};
+	}
+
+	/** Ticket-Gegenwert einer Medaille (Wiki: 16/4/2, ❓ im Anita-Menü prüfen). */
+	public static int medalTickets(String medalKey) {
+		return switch (medalKey) {
+			case MEDAL_GOLD -> 16;
+			case MEDAL_SILVER -> 4;
+			case MEDAL_BRONZE -> 2;
+			default -> 0;
+		};
+	}
+}

@@ -1,0 +1,98 @@
+package dev.gardenprofit.core.parse;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+/**
+ * Alle Spieltext-Muster an einer Stelle. Standardwerte stehen hier; die Config kann einzelne überschreiben
+ * (änderbar ohne Update). Muster arbeiten auf bereinigtem Text ({@code Text.clean}) und werden mit {@code matches} geprüft.
+ * Ungültige Überschreibungen werden ignoriert (Standard bleibt).
+ */
+public final class Patterns {
+	/** Overbloom-Symbol u. Ä.: Zeichen aus dem Private-Use-Bereich (Ressourcenpaket-Glyphen). */
+	static final String GLYPH = "[\\uE000-\\uF8FF]?";
+
+	public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
+
+	static {
+		// G1 Pest-Kill + Grund-Drop
+		DEFAULTS.put("pestDrop", "You received (?<amount>[\\d,]+)x (?<item>.+) for killing an? (?<pest>.+)!");
+		// G2 Seltener Pest-Drop: nur mit Overbloom-Klammer (+Zahl) oder (Cocoaleech)
+		DEFAULTS.put("pestRare", "(?<rarity>[A-Z][A-Z ]*) DROP! (?<item>.+?)(?: x(?<amount>[\\d,]+))? \\((?:\\+[\\d,.]+" + GLYPH + "|Cocoaleech)\\)");
+		// G4 Spray
+		DEFAULTS.put("spray", "SPRAYONATOR! You sprayed .+? with (?:(?<amount>\\d+) )?(?<bait>.+)!");
+		// G7 Rare Crop
+		DEFAULTS.put("rareCrop", "(?:[A-Z]+ )*RARE CROP! (?<item>.+?)(?: \\(\\+[\\d,.]+" + GLYPH + "\\))?(?<donated> \\(automatically donated\\))?");
+		// G8 Crop Fever
+		DEFAULTS.put("feverStart", "WOAH! You caught a case of the CROP FEVER.*");
+		DEFAULTS.put("feverEnd", "GONE! Your CROP FEVER has been cured!.*");
+		DEFAULTS.put("feverDrop", "(?<rarity>[A-Z][A-Z ]*)! You dropped (?<amount>[\\d,]+)x (?<item>.+)!");
+		// G10 Visitor angenommen
+		DEFAULTS.put("visitorAccepted", "OFFER ACCEPTED with (?<name>.+?) \\((?<rarity>[A-Z ]+)\\)");
+		// G11 Contest-Abholung
+		DEFAULTS.put("contestClaimed", "FARMING CONTEST REWARDS CLAIMED");
+		DEFAULTS.put("contestLine", "» .+ Contest on .+");
+		DEFAULTS.put("contestRewards", "REWARDS");
+		// G13 Buff
+		DEFAULTS.put("buff", "BUFF! You (?:have gained|splashed yourself with) (?<effect>.+?)!(?: .*)?");
+		// G23 Kaufpreis
+		DEFAULTS.put("ahPurchase", "You purchased (?<item>.+) for (?<price>[\\d,.]+) coins!");
+		DEFAULTS.put("bazaarBought", "\\[Bazaar\\] Bought (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
+		// G5/G16/G22 Sidebar
+		DEFAULTS.put("purse", "(?:Purse|Piggy): (?<purse>[\\d,]+)(?: .*)?");
+		DEFAULTS.put("garden", "⏣ (?:The Garden|Plot - (?<plot>.+?))(?: [^\\w\\s]?\\s?x\\d+)?");
+		DEFAULTS.put("brass", "(?:Copper|Brass): (?<brass>[\\d,]+).*");
+	}
+
+	private static final Map<String, Pattern> COMPILED = new ConcurrentHashMap<>();
+	private static volatile Map<String, String> overrides = Map.of();
+
+	private Patterns() {
+	}
+
+	/** Überschreibungen aus der Config setzen (ungültige werden verworfen). @return Namen der verworfenen Muster */
+	public static java.util.List<String> setOverrides(Map<String, String> custom) {
+		java.util.List<String> bad = new java.util.ArrayList<>();
+		Map<String, String> ok = new LinkedHashMap<>();
+		if (custom != null) {
+			custom.forEach((k, v) -> {
+				if (v == null || v.isBlank() || !DEFAULTS.containsKey(k) || v.equals(DEFAULTS.get(k))) return;
+				try {
+					Pattern.compile(v);
+					ok.put(k, v);
+				} catch (PatternSyntaxException e) {
+					bad.add(k);
+				}
+			});
+		}
+		overrides = ok;
+		COMPILED.clear();
+		return bad;
+	}
+
+	public static Pattern get(String name) {
+		return COMPILED.computeIfAbsent(name, n -> Pattern.compile(overrides.getOrDefault(n, DEFAULTS.get(n))));
+	}
+
+	/** Zahl mit Tausenderkommas → long (Dezimalteil abgeschnitten), -1 bei Fehler. */
+	public static long number(String s) {
+		if (s == null) return -1;
+		try {
+			return (long) Double.parseDouble(s.replace(",", ""));
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+	}
+
+	public static double decimal(String s) {
+		if (s == null) return Double.NaN;
+		try {
+			return Double.parseDouble(s.replace(",", ""));
+		} catch (NumberFormatException e) {
+			return Double.NaN;
+		}
+	}
+}

@@ -1,0 +1,78 @@
+package dev.gardenprofit.core.crop;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Crops: Item-ID (Bazaar), Enchanted-Form mit Faktor und Werkzeug-Präfixe (aus SkyHanni CropType nachgebaut).
+ * Enchanted-IDs von Sunflower/Moonflower/Wild Rose ❓ (fehlt die ID am Bazaar, zählt einfach die Basis-Crop).
+ */
+public enum CropType {
+	WHEAT("Wheat", "WHEAT", "ENCHANTED_HAY_BALE", 1296, "THEORETICAL_HOE_WHEAT"),
+	SEEDS("Seeds", "SEEDS", "ENCHANTED_SEEDS", 160),
+	CARROT("Carrot", "CARROT_ITEM", "ENCHANTED_CARROT", 160, "THEORETICAL_HOE_CARROT"),
+	POTATO("Potato", "POTATO_ITEM", "ENCHANTED_POTATO", 160, "THEORETICAL_HOE_POTATO"),
+	NETHER_WART("Nether Wart", "NETHER_STALK", "ENCHANTED_NETHER_STALK", 160, "THEORETICAL_HOE_WARTS"),
+	PUMPKIN("Pumpkin", "PUMPKIN", "ENCHANTED_PUMPKIN", 160, "PUMPKIN_DICER"),
+	MELON("Melon", "MELON", "ENCHANTED_MELON", 160, "MELON_DICER"),
+	COCOA("Cocoa Beans", "INK_SACK:3", "ENCHANTED_COCOA", 160, "COCO_CHOPPER"),
+	SUGAR_CANE("Sugar Cane", "SUGAR_CANE", "ENCHANTED_SUGAR", 160, "THEORETICAL_HOE_CANE"),
+	CACTUS("Cactus", "CACTUS", "ENCHANTED_CACTUS_GREEN", 160, "CACTUS_KNIFE"),
+	SUNFLOWER("Sunflower", "DOUBLE_PLANT", "ENCHANTED_SUNFLOWER", 160, "THEORETICAL_HOE_SUNFLOWER"),
+	MOONFLOWER("Moonflower", "MOONFLOWER", "ENCHANTED_MOONFLOWER", 160),
+	WILD_ROSE("Wild Rose", "WILD_ROSE", "ENCHANTED_WILD_ROSE", 160, "THEORETICAL_HOE_WILD_ROSE"),
+	RED_MUSHROOM("Red Mushroom", "RED_MUSHROOM", "ENCHANTED_RED_MUSHROOM", 160, "FUNGI_CUTTER"),
+	BROWN_MUSHROOM("Brown Mushroom", "BROWN_MUSHROOM", "ENCHANTED_BROWN_MUSHROOM", 160);
+
+	/** Cultivating zählt bei Weizen auch Samen: 1 Weizen : 1,5 Samen → 40 % Weizen (SkyHanni). */
+	public static final double WHEAT_SHARE = 0.4;
+
+	public final String label;
+	public final String itemId;
+	public final String enchantedId;
+	public final int enchantedFactor;
+	public final List<String> toolPrefixes;
+
+	CropType(String label, String itemId, String enchantedId, int enchantedFactor, String... toolPrefixes) {
+		this.label = label;
+		this.itemId = itemId;
+		this.enchantedId = enchantedId;
+		this.enchantedFactor = enchantedFactor;
+		this.toolPrefixes = List.of(toolPrefixes);
+	}
+
+	/** Crop zum Werkzeug (SkyBlock-ID des gehaltenen Items) oder null. Sunflower-Hoe nachts = Moonflower. */
+	public static CropType byTool(String toolId, boolean night) {
+		if (toolId == null || toolId.isEmpty()) return null;
+		for (CropType c : values()) {
+			for (String p : c.toolPrefixes) {
+				if (toolId.startsWith(p)) return c == SUNFLOWER && night ? MOONFLOWER : c;
+			}
+		}
+		return null;
+	}
+
+	public static CropType byItemId(String itemId) {
+		if (itemId == null) return null;
+		for (CropType c : values()) if (c.itemId.equals(itemId)) return c;
+		return null;
+	}
+
+	/**
+	 * Zähler-Zuwachs → Items (ID → Menge). Weizen: 40 % Weizen, Rest Samen. Pilze: halb rot, halb braun (❓ Mischung).
+	 */
+	public Map<String, Long> split(long delta) {
+		if (delta <= 0) return Map.of();
+		return switch (this) {
+			case WHEAT -> {
+				long wheat = Math.round(delta * WHEAT_SHARE);
+				yield Map.of(WHEAT.itemId, wheat, SEEDS.itemId, delta - wheat);
+			}
+			case RED_MUSHROOM, BROWN_MUSHROOM -> {
+				long red = (delta + 1) / 2;
+				yield delta - red > 0 ? Map.of(RED_MUSHROOM.itemId, red, BROWN_MUSHROOM.itemId, delta - red) : Map.of(RED_MUSHROOM.itemId, red);
+			}
+			default -> Map.of(itemId, delta);
+		};
+	}
+}

@@ -1,0 +1,376 @@
+package dev.gardenprofit.core;
+
+import dev.gardenprofit.core.parse.SidebarParser;
+import dev.gardenprofit.core.parse.VisitorOfferParser;
+import dev.gardenprofit.core.price.Quote;
+import dev.gardenprofit.core.price.Valuer;
+import dev.gardenprofit.core.track.ActiveClock;
+import dev.gardenprofit.core.track.BountifulMatcher;
+import dev.gardenprofit.core.track.ConsumableWatcher;
+import dev.gardenprofit.core.track.GardenTracker;
+import dev.gardenprofit.core.track.Ledger;
+import dev.gardenprofit.core.track.SessionManager;
+import dev.gardenprofit.core.track.Settings;
+import dev.gardenprofit.core.track.Source;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Testfälle aus docs/TESTFAELLE.md: Eingabe → Buchung. */
+class TrackerTest {
+	TestPrices prices;
+	Settings settings;
+	GardenTracker t;
+	long now = 1_000_000;
+
+	@BeforeEach
+	void setUp() {
+		prices = new TestPrices();
+		settings = new Settings();
+		t = new GardenTracker(settings, new Valuer(prices), new SessionManager(null, null, now, 30 * 60_000L));
+		t.setInGarden(true);
+	}
+
+	Ledger session() {
+		return t.sessions().session();
+	}
+
+	long amount(Source s, String item) {
+		return session().amounts.getOrDefault(s.name() + "|" + (item == null ? "" : item), 0L);
+	}
+
+	void garden(long purse) {
+		t.onSidebar(new SidebarParser.Info(purse, true, null, -1), false, now);
+	}
+
+	// ---------------------------------------------------------------- Pests
+
+	@Test
+	void pestDropsAndKills() {
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		t.onChat("You received 1x Overclocker 3000 for killing a Beetle!", now);
+		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
+		assertEquals(1, amount(Source.PESTS, "Overclocker 3000"));
+		assertEquals(1, session().count(Source.PESTS));
+	}
+
+	@Test
+	void pestDropsOnlyInGarden() {
+		t.setInGarden(false);
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		assertTrue(session().isEmpty());
+	}
+
+	@Test
+	void pestCoins() {
+		garden(1_000_000);
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		now += 1_000;
+		garden(1_004_500);
+		assertEquals(4_500, amount(Source.PESTS, null));
+	}
+
+	@Test
+	void pestCoinsTooLateOrTooMuch() {
+		garden(1_000_000);
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		now += 5_000;
+		garden(1_004_500);
+		assertEquals(0, amount(Source.PESTS, null));
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		now += 1_000;
+		garden(1_029_500);
+		assertEquals(0, amount(Source.PESTS, null));
+	}
+
+	@Test
+	void slayerDropIgnored() {
+		t.onChat("RARE DROP! Enchanted Book (+150 ✯ Magic Find)", now);
+		assertTrue(session().isEmpty());
+	}
+
+	// ---------------------------------------------------------------- Sprays
+
+	@Test
+	void spraysAreFrozenCosts() {
+		prices.put("PLANT_MATTER", 1_000).put("COMPOST", 800);
+		t.onChat("SPRAYONATOR! You sprayed Plot - 7 with 3 Plant Matter!", now);
+		t.onChat("SPRAYONATOR! You sprayed Plot - 6 with Compost!", now);
+		assertEquals(2, session().count(Source.SPRAYS));
+		prices.put("PLANT_MATTER", 99_999);
+		assertEquals(3_800, session().value(Source.SPRAYS, t.valuer()), 1e-9);
+		assertEquals(-3_800, session().profit(t.valuer(), settings::on), 1e-9);
+	}
+
+	// ---------------------------------------------------------------- Farming
+
+	@Test
+	void farmingCounter() {
+		prices.put("POTATO_ITEM", 3);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now);
+		assertEquals(0, amount(Source.FARMING, "POTATO_ITEM"));
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_002_400, false, false, now + 1_000);
+		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
+		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void firstSeenToolOnlyRemembered() {
+		t.onHeldTool("THEORETICAL_HOE_CARROT_2", "uuid-2", 5_000_000, false, false, now);
+		assertTrue(session().isEmpty());
+	}
+
+	@Test
+	void wheatSplitsIntoSeeds() {
+		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 10_000, false, false, now);
+		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 11_000, false, false, now + 50);
+		assertEquals(400, amount(Source.FARMING, "WHEAT"));
+		assertEquals(600, amount(Source.FARMING, "SEEDS"));
+	}
+
+	@Test
+	void sunflowerHoeAtNightIsMoonflower() {
+		t.onHeldTool("THEORETICAL_HOE_SUNFLOWER_3", "s", 100, false, true, now);
+		t.onHeldTool("THEORETICAL_HOE_SUNFLOWER_3", "s", 160, false, true, now + 50);
+		assertEquals(60, amount(Source.FARMING, "MOONFLOWER"));
+	}
+
+	@Test
+	void enchantedFormPriceWins() {
+		prices.put("POTATO_ITEM", 1).put("ENCHANTED_POTATO", 320);
+		assertEquals(2, t.valuer().income("POTATO_ITEM"), 1e-9);
+	}
+
+	@Test
+	void rareCropsAndFever() {
+		prices.put("Cropie", 25_000).put("Seasoning", 50_000);
+		t.onChat("RARE CROP! Cropie (+97)", now);
+		t.onChat("RARE CROP! Seasoning (+115) (automatically donated)", now);
+		t.onChat("WOAH! You caught a case of the CROP FEVER for 60 seconds!", now);
+		t.onChat("RARE DROP! You dropped 48x Enchanted Melon Slice!", now + 100);
+		t.onChat("UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!", now + 200);
+		assertEquals(1, amount(Source.FARMING, "Cropie"));
+		assertEquals(72, amount(Source.FARMING, "Enchanted Melon Slice"));
+		assertEquals(25_000, session().value(Source.FARMING, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void bountifulMatcher() {
+		BountifulMatcher b = new BountifulMatcher();
+		b.onCrops(1_000, 0);
+		assertTrue(b.onPurseGain(200, 30_000));
+		b.onCrops(1_000, 31_000);
+		assertFalse(b.onPurseGain(5_000, 60_000));
+	}
+
+	@Test
+	void bountifulBookedViaPurse() {
+		garden(5_000_000);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "u", 0, true, false, now);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "u", 1_000, true, false, now + 10_000);
+		now += 30_000;
+		garden(5_000_200);
+		assertEquals(200, amount(Source.BOUNTIFUL, null));
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "u", 2_000, true, false, now + 10_000);
+		now += 30_000;
+		garden(5_005_200);
+		assertEquals(200, amount(Source.BOUNTIFUL, null));
+	}
+
+	@Test
+	void purseGainWithMenuOpenIgnored() {
+		garden(1_000);
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		t.onSidebar(new SidebarParser.Info(5_000, true, null, -1), true, now + 500);
+		assertEquals(0, amount(Source.PESTS, null));
+	}
+
+	// ---------------------------------------------------------------- Visitors
+
+	@Test
+	void visitorAcceptedBooksOffer() {
+		prices.put("Jacob's Ticket", 10_000).put("Enchanted Hay Bale", 1_000).put(Valuer.GREEN_THUMB, 1_500_000);
+		var offer = VisitorOfferParser.parse(ParserTest.OFFER_LORE);
+		t.onVisitorOffer("Duke", offer, now);
+		t.onChat("OFFER ACCEPTED with Duke (UNCOMMON)", now + 500);
+		assertEquals(23, amount(Source.VISITORS, Valuer.BRASS));
+		assertEquals(1, amount(Source.VISITORS, "Jacob's Ticket"));
+		assertEquals(1, amount(Source.VISITORS, "Flowering Bouquet"));
+		assertEquals(28, amount(Source.VISITOR_ITEMS, "Enchanted Hay Bale"));
+		assertEquals(1, session().count(Source.VISITORS));
+		assertEquals(23 * 1_000 + 10_000, session().value(Source.VISITORS, t.valuer()), 1e-9);
+		assertEquals(28_000, session().value(Source.VISITOR_ITEMS, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void visitorDeclinedBooksNothing() {
+		t.onVisitorOffer("Duke", VisitorOfferParser.parse(ParserTest.OFFER_LORE), now);
+		t.tick(now + 1_000);
+		assertTrue(session().amounts.isEmpty());
+	}
+
+	@Test
+	void visitorCostsUseInstantBuy() {
+		prices.put("Enchanted Hay Bale", new Quote(900, 800, 1_000, Double.NaN, Double.NaN));
+		t.onVisitorOffer("Duke", VisitorOfferParser.parse(ParserTest.OFFER_LORE), now);
+		t.onChat("OFFER ACCEPTED with Duke (UNCOMMON)", now + 500);
+		assertEquals(28_000, session().value(Source.VISITOR_ITEMS, t.valuer()), 1e-9);
+	}
+
+	// ---------------------------------------------------------------- Contests
+
+	@Test
+	void contestRewardsAndMedals() {
+		prices.put("Jacob's Ticket", 1_000).put("JACOBS_TICKET", 1_000);
+		for (String l : new String[]{"FARMING CONTEST REWARDS CLAIMED", "» Sunflower Contest on Autumn 31st, Year 472", "REWARDS",
+				"Jacob's Ticket x271", "Carnival Ticket x21", "1x Turbo-Cacti I Book", "+8 gold medals", "+2,293 Bits", "Overclocker 3000 x4"}) {
+			t.onChat(l, now);
+		}
+		t.tick(now + 2_000);
+		assertEquals(271, amount(Source.CONTESTS, "Jacob's Ticket"));
+		assertEquals(8, amount(Source.CONTESTS, Valuer.MEDAL_GOLD));
+		assertEquals(271_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+		settings.countMedals = true;
+		t.applySettings();
+		assertEquals(271_000 + 8 * 16 * 1_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+	}
+
+	// ---------------------------------------------------------------- Consumables
+
+	static final String POTION = "POTION_STINKY_CHEESE;1";
+
+	@Test
+	void potionWithRememberedPurchase() {
+		prices.put(POTION, 1_380_000);
+		t.onChat("You purchased Douce Pluie de Stinky Cheese I Potion for 745,000 coins!", now);
+		t.onInventory(Map.of(POTION, 1), false, false, now);
+		t.onInventory(Map.of(), false, false, now + 50);
+		t.onChat("BUFF! You have gained Douce Pluie de Stinky Cheese I! Press TAB or type /effects to view your active effects!", now + 100);
+		t.tick(now + 150);
+		assertEquals(1, session().count(Source.CONSUMABLES));
+		assertEquals(745_000, session().value(Source.CONSUMABLES, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void potionWithoutBuffLineNotBooked() {
+		t.onInventory(Map.of(POTION, 1), false, false, now);
+		t.onInventory(Map.of(), false, false, now + 50);
+		t.tick(now + 5_000);
+		assertEquals(0, session().count(Source.CONSUMABLES));
+	}
+
+	@Test
+	void potionIntoChestNotBooked() {
+		t.onInventory(Map.of(POTION, 1), false, false, now);
+		t.onInventory(Map.of(), true, false, now + 50);
+		t.onChat("BUFF! You have gained Douce Pluie de Stinky Cheese I!", now + 100);
+		t.tick(now + 5_000);
+		assertEquals(0, session().count(Source.CONSUMABLES));
+	}
+
+	@Test
+	void repellentUsesInstantBuyWithoutPurchase() {
+		prices.put("PEST_REPELLENT", new Quote(40_000, 35_000, 42_000, Double.NaN, Double.NaN));
+		t.onInventory(Map.of("PEST_REPELLENT", 3), false, false, now);
+		t.onInventory(Map.of("PEST_REPELLENT", 2), false, false, now + 50);
+		assertEquals(1, session().count(Source.CONSUMABLES));
+		assertEquals(42_000, session().value(Source.CONSUMABLES, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void buyOrderIsNotAPurchase() {
+		settings.consumables.add(new ConsumableWatcher.Tracked("ENCHANTED_IRON", "Enchanted Iron Ingot", ""));
+		t.applySettings();
+		t.onChat("[Bazaar] Buy Order Setup! 50x Enchanted Iron Ingot for 26,085 coins.", now);
+		assertTrue(t.consumables().purchases().isEmpty());
+		t.onChat("[Bazaar] Bought 2x Enchanted Iron Ingot for 1,000 coins!", now);
+		assertEquals(2, t.consumables().purchases().get("enchanted iron ingot").size());
+	}
+
+	// ---------------------------------------------------------------- Aktive Zeit / Session
+
+	@Test
+	void activeClockCountsAfkWaitButNotPause() {
+		ActiveClock c = new ActiveClock();
+		c.setAfkMs(60_000);
+		long active = 0;
+		for (long s = 0; s <= 900; s++) {
+			long ms = s * 1_000;
+			if (s <= 600 && s % 20 == 0) c.activity(ms);
+			active += c.tick(ms, true);
+		}
+		assertEquals(11 * 60_000, active);
+	}
+
+	@Test
+	void perHourDashUnderOneMinute() {
+		Ledger l = new Ledger(true, 0);
+		l.addCoins(Source.PESTS, 1_000_000);
+		l.activeMs = 30_000;
+		assertTrue(Double.isNaN(l.perHour(t.valuer(), s -> true)));
+		l.activeMs = 30 * 60_000;
+		assertEquals(2_000_000, l.perHour(t.valuer(), s -> true), 1e-6);
+	}
+
+	@Test
+	void newSessionAfterAwayTotalStays() {
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		t.tick(now);
+		long totalKills = t.sessions().total().count(Source.PESTS);
+		t.setInGarden(false);
+		t.tick(now + 1_000);
+		now += 45 * 60_000;
+		t.setInGarden(true);
+		assertTrue(t.tick(now));
+		assertTrue(session().amounts.isEmpty());
+		assertEquals(totalKills, t.sessions().total().count(Source.PESTS));
+		assertEquals(1, totalKills);
+	}
+
+	@Test
+	void savedSessionResumesOnlyWhenRecent() {
+		Ledger saved = new Ledger(true, 0);
+		saved.addCoins(Source.PESTS, 5);
+		saved.lastActivityMs = 10 * 60_000;
+		assertSame(saved, new SessionManager(saved, null, 20 * 60_000, 30 * 60_000).session());
+		assertNotSame(saved, new SessionManager(saved, null, 60 * 60_000, 30 * 60_000).session());
+	}
+
+	@Test
+	void totalFreezesIncomeAtBookingPrice() {
+		prices.put("Enchanted Potato", 100);
+		t.onChat("You received 10x Enchanted Potato for killing a Locust!", now);
+		prices.put("Enchanted Potato", 200);
+		assertEquals(2_000, session().value(Source.PESTS, t.valuer()), 1e-9);
+		assertEquals(1_000, t.sessions().total().value(Source.PESTS, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void simulationNeverTouchesTotal() {
+		t.sessions().startSimulation(now);
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
+		assertTrue(t.sessions().total().isEmpty());
+		t.sessions().stopSimulation();
+		assertTrue(session().isEmpty());
+	}
+
+	@Test
+	void disabledSourceNotCounted() {
+		settings.sources.put(Source.VISITORS, false);
+		t.onVisitorOffer("Duke", VisitorOfferParser.parse(ParserTest.OFFER_LORE), now);
+		t.onChat("OFFER ACCEPTED with Duke (UNCOMMON)", now);
+		assertTrue(session().amounts.isEmpty());
+	}
+
+	@Test
+	void unknownPriceIsZeroNotNaN() {
+		t.onChat("You received 7x Mystery Thing for killing a Locust!", now);
+		assertEquals(0, session().profit(t.valuer(), settings::on), 1e-9);
+		assertFalse(session().breakdown(Source.PESTS, t.valuer()).getFirst().known());
+	}
+}

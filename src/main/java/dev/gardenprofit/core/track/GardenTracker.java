@@ -1,0 +1,266 @@
+package dev.gardenprofit.core.track;
+
+import dev.gardenprofit.core.crop.CropType;
+import dev.gardenprofit.core.parse.ChatLines;
+import dev.gardenprofit.core.parse.ContestClaimParser;
+import dev.gardenprofit.core.parse.CropFever;
+import dev.gardenprofit.core.parse.ItemAmount;
+import dev.gardenprofit.core.parse.PestParser;
+import dev.gardenprofit.core.parse.RareCropParser;
+import dev.gardenprofit.core.parse.SidebarParser;
+import dev.gardenprofit.core.parse.SprayParser;
+import dev.gardenprofit.core.parse.VisitorOfferParser.Offer;
+import dev.gardenprofit.core.price.Valuer;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Zentrale Logik ohne Minecraft: bekommt Chatzeilen, Sidebar, Werkzeug-Zähler, Inventar und Visitor-Angebote
+ * und bucht in Session + Total. Regeln gegen Doppelzählung: DATENMODELL §6.
+ */
+public final class GardenTracker {
+	/** Pest-Coins: Purse-Zuwachs 1.000–10.000 höchstens 2 s nach einem Kill (G3). */
+	public static final long PEST_COINS_MIN = 1_000, PEST_COINS_MAX = 10_000, PEST_COINS_MS = 2_000;
+	public static final String DONATED_SUFFIX = " (donated)";
+
+	private final Settings settings;
+	private final Valuer valuer;
+	private final SessionManager sessions;
+	private final ActiveClock clock = new ActiveClock();
+	private final FarmingCounter counter = new FarmingCounter();
+	private final BountifulMatcher bountiful = new BountifulMatcher();
+	private final PurseWatcher purse = new PurseWatcher();
+	private final ConsumableWatcher consumables = new ConsumableWatcher();
+	private final VisitorTracker visitors = new VisitorTracker();
+	private final CropFever fever = new CropFever();
+	private final ContestClaimParser contests = new ContestClaimParser();
+
+	private boolean inGarden;
+	private long lastKillAt = Long.MIN_VALUE / 4;
+	private boolean toolHasBountiful;
+	/** Gehaltenes Werkzeug ohne Zähler → Hinweis im Panel. */
+	private boolean noCultivating;
+
+	public GardenTracker(Settings settings, Valuer valuer, SessionManager sessions) {
+		this.settings = settings;
+		this.valuer = valuer;
+		this.sessions = sessions;
+		applySettings();
+	}
+
+	/** Nach Änderungen der Einstellungen aufrufen. */
+	public void applySettings() {
+		valuer.mode = settings.priceSource;
+		valuer.brassMode = settings.brassMode;
+		valuer.brassCustom = settings.brassCustom;
+		valuer.countMedals = settings.countMedals;
+		clock.setAfkMs(settings.afkSeconds * 1000L);
+		consumables.setTracked(settings.consumables);
+	}
+
+	public Settings settings() {
+		return settings;
+	}
+
+	public Valuer valuer() {
+		return valuer;
+	}
+
+	public SessionManager sessions() {
+		return sessions;
+	}
+
+	public ConsumableWatcher consumables() {
+		return consumables;
+	}
+
+	public boolean inGarden() {
+		return inGarden;
+	}
+
+	public boolean noCultivating() {
+		return noCultivating;
+	}
+
+	private boolean tracking() {
+		return settings.enabled;
+	}
+
+	// ------------------------------------------------------------------ Buchen
+
+	private void income(Source s, String item, long amount) {
+		if (!tracking() || !settings.on(s) || amount <= 0) return;
+		sessions.session().addIncome(s, item, amount, valuer);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.addIncome(s, item, amount, valuer);
+	}
+
+	private void coins(Source s, long coins) {
+		if (!tracking() || !settings.on(s) || coins <= 0) return;
+		sessions.session().addCoins(s, coins);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.addCoins(s, coins);
+	}
+
+	private void cost(Source s, String item, long amount, double unitPrice) {
+		if (!tracking() || !settings.on(s) || amount <= 0) return;
+		double p = Double.isNaN(unitPrice) ? valuer.cost(item) : unitPrice;
+		sessions.session().addCost(s, item, amount, p);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.addCost(s, item, amount, p);
+	}
+
+	private void count(Source s, long n) {
+		if (!tracking() || !settings.on(s)) return;
+		sessions.session().count(s, n);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.count(s, n);
+	}
+
+	private void activity(long now) {
+		clock.activity(now);
+	}
+
+	// ------------------------------------------------------------------ Eingänge
+
+	/** Eine Chatzeile (bereinigt). */
+	public void onChat(String clean, long now) {
+		if (clean == null || clean.isEmpty()) return;
+		purse.onChat(clean, now);
+		// G23 Kaufpreis merken – überall, nicht nur in der Garden (gekauft wird im Hub/AH)
+		ChatLines.purchase(clean).ifPresent(p -> consumables.onPurchase(p.item(), p.amount(), p.unitPrice()));
+		ChatLines.buff(clean).ifPresent(e -> consumables.onBuff(e, now));
+		contests.onChat(clean, now).ifPresent(c -> bookContest(c, now));
+		if (!inGarden) return;
+
+		Optional<PestParser.Drop> drop = PestParser.drop(clean);
+		if (drop.isPresent()) {
+			PestParser.Drop d = drop.get();
+			income(Source.PESTS, d.item(), d.amount());
+			if (d.countsKill()) {
+				count(Source.PESTS, 1);
+				lastKillAt = now;
+			}
+			activity(now);
+			return;
+		}
+		Optional<ItemAmount> fev = fever.onChat(clean, now);
+		if (fev.isPresent()) {
+			income(Source.FARMING, fev.get().item(), fev.get().amount());
+			return;
+		}
+		Optional<ItemAmount> rare = PestParser.rare(clean);
+		if (rare.isPresent()) {
+			income(Source.PESTS, rare.get().item(), rare.get().amount());
+			return;
+		}
+		Optional<RareCropParser.RareCrop> rc = RareCropParser.parse(clean);
+		if (rc.isPresent()) {
+			income(Source.FARMING, rc.get().item() + (rc.get().donated() ? DONATED_SUFFIX : ""), 1);
+			return;
+		}
+		Optional<ItemAmount> spray = SprayParser.parse(clean);
+		if (spray.isPresent()) {
+			cost(Source.SPRAYS, spray.get().item(), spray.get().amount(), Double.NaN);
+			count(Source.SPRAYS, 1);
+			activity(now);
+			return;
+		}
+		Optional<String> accepted = ChatLines.visitorAccepted(clean);
+		if (accepted.isPresent()) {
+			activity(now);
+			visitors.onAccepted(accepted.get(), now).ifPresent(this::bookVisitor);
+		}
+	}
+
+	private void bookVisitor(Offer o) {
+		count(Source.VISITORS, 1);
+		for (ItemAmount r : o.rewards()) income(Source.VISITORS, r.item(), r.amount());
+		for (ItemAmount r : o.required()) {
+			cost(Source.VISITOR_ITEMS, r.item(), r.amount(), Double.NaN);
+			count(Source.VISITOR_ITEMS, r.amount());
+		}
+	}
+
+	private void bookContest(ContestClaimParser.Claim c, long now) {
+		activity(now);
+		count(Source.CONTESTS, c.contests());
+		for (ItemAmount r : c.rewards()) income(Source.CONTESTS, r.item(), r.amount());
+	}
+
+	/** Sidebar (alle 10 Ticks). @param menuOpen Container-Menü offen */
+	public void onSidebar(SidebarParser.Info info, boolean menuOpen, long now) {
+		inGarden = info.inGarden();
+		purse.setMenuOpen(menuOpen, now);
+		long gain = purse.observe(info.purse(), now);
+		if (gain <= 0 || !inGarden) return;
+		if (now - lastKillAt <= PEST_COINS_MS && gain >= PEST_COINS_MIN && gain <= PEST_COINS_MAX) {
+			coins(Source.PESTS, gain);
+			lastKillAt = Long.MIN_VALUE / 4; // eine Gutschrift pro Kill
+			return;
+		}
+		if (toolHasBountiful && bountiful.onPurseGain(gain, now)) coins(Source.BOUNTIFUL, gain);
+	}
+
+	/**
+	 * Gehaltenes Item (jeden Tick). @param toolId SkyBlock-ID oder null @param toolKey UUID (sonst ID)
+	 * @param cultivating Zähler oder -1 @param hasBountiful Reforge Bountiful @param night Server-Nacht (Moonflower)
+	 */
+	public void onHeldTool(String toolId, String toolKey, long cultivating, boolean hasBountiful, boolean night, long now) {
+		CropType crop = CropType.byTool(toolId, night);
+		if (crop == null) {
+			noCultivating = false;
+			return;
+		}
+		toolHasBountiful = hasBountiful;
+		noCultivating = cultivating < 0;
+		if (!inGarden) return;
+		long d = counter.observe(toolKey, cultivating);
+		if (d <= 0) return;
+		activity(now);
+		bountiful.onCrops(d, now);
+		for (Map.Entry<String, Long> e : crop.split(d).entrySet()) income(Source.FARMING, e.getKey(), e.getValue());
+	}
+
+	/** Eigenes Inventar (Item-ID → Anzahl). */
+	public void onInventory(Map<String, Integer> counts, boolean screenOpen, boolean dropRecent, long now) {
+		book(consumables.onInventory(counts, screenOpen, dropRecent, now));
+	}
+
+	private void book(List<ConsumableWatcher.Used> used) {
+		for (ConsumableWatcher.Used u : used) {
+			cost(Source.CONSUMABLES, u.id(), u.amount(), u.unitPrice());
+			count(Source.CONSUMABLES, u.amount());
+		}
+	}
+
+	/** G9: Angebot im Visitor-Menü gesehen. */
+	public void onVisitorOffer(String visitor, Offer offer, long now) {
+		visitors.onOffer(visitor, offer, now);
+		activity(now);
+	}
+
+	/** Jeden Tick. @return true = automatisch neue Session begonnen */
+	public boolean tick(long now) {
+		book(consumables.resolve(now));
+		contests.flush(now).ifPresent(c -> bookContest(c, now));
+		long add = clock.tick(now, inGarden && tracking());
+		return sessions.tick(now, inGarden, settings.newSessionMinutes * 60_000L, add);
+	}
+
+	/** Welt-/Serverwechsel. */
+	public void onWorldChange() {
+		consumables.resetInventory();
+		purse.reset();
+		fever.reset();
+		bountiful.clear();
+		inGarden = false;
+	}
+
+	/** Nur für Simulation/Tests: Garden-Status direkt setzen. */
+	public void setInGarden(boolean v) {
+		inGarden = v;
+	}
+}

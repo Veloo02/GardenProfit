@@ -1,0 +1,56 @@
+package dev.gardenprofit.core.track;
+
+import dev.gardenprofit.core.price.BrassMode;
+import dev.gardenprofit.core.price.PriceMode;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/** Einstellungen E1–E11 (ohne Minecraft). Die Config erbt davon und ergänzt HUD-Position und Muster. */
+public class Settings {
+	/** E1 */
+	public boolean enabled = true;
+	/** E2 */
+	public PriceMode priceSource = PriceMode.SELL_OFFER;
+	/** E3: Quelle an/aus (fehlt = an). */
+	public Map<Source, Boolean> sources = new EnumMap<>(Source.class);
+	/** E4 */
+	public boolean deductCosts = true;
+	/** E5 */
+	public BrassMode brassMode = BrassMode.AUTO;
+	public double brassCustom = 0;
+	/** E6 */
+	public boolean countMedals = false;
+	/** E7 */
+	public int afkSeconds = 60;
+	/** E8 (0 = nie automatisch) */
+	public int newSessionMinutes = 30;
+	/** E9: Quellenzeilen für Total statt Session */
+	public boolean rowsShowTotal = false;
+	/** E10 */
+	public boolean onlyInGarden = true;
+	/** E11 */
+	public List<ConsumableWatcher.Tracked> consumables = ConsumableWatcher.defaults();
+
+	/** Quelle aktiv? Kosten folgen ihrer Einnahmequelle (Visitor items ↔ Visitors) und E4. */
+	public boolean on(Source s) {
+		if (s.cost && !deductCosts) return false;
+		Source p = s.parent();
+		if (p != s && !sources.getOrDefault(p, true)) return false;
+		return sources.getOrDefault(s, true);
+	}
+
+	/** Nach dem Laden fehlende Werte ergänzen. */
+	public void fill() {
+		if (priceSource == null) priceSource = PriceMode.SELL_OFFER;
+		if (brassMode == null) brassMode = BrassMode.AUTO;
+		if (sources == null) sources = new EnumMap<>(Source.class);
+		if (consumables == null) consumables = ConsumableWatcher.defaults();
+		consumables = new ArrayList<>(consumables);
+		consumables.removeIf(t -> t == null || t.id == null || t.id.isBlank());
+		afkSeconds = Math.max(10, afkSeconds);
+		newSessionMinutes = Math.max(0, newSessionMinutes);
+	}
+}
