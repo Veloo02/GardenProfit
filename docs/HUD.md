@@ -37,5 +37,12 @@ Mockup: `mockup-hud.png`.
 ## Detail (statt Hover – hält es einfach)
 - `/gardenprofit breakdown` schreibt die Aufschlüsselung in den Chat: je Quelle die Items mit Menge × Preis, Kosten je Item, aktive Zeit. Gleicher Inhalt als Seite „Breakdown“ im Menü.
 
-## Im Inventar (seit 0.2.1, Nutzerwunsch)
-Öffnet man das eigene Inventar (E) in der Garden, wird das Panel darüber gezeichnet; darunter ein Knopf **Reset Session** (zweimal klicken innerhalb 3 s). Code: `hud/InventoryPanel`.
+## Design seit 0.2.3 (Nutzerwunsch: „wie BlazeUtils“)
+- Titelzeile: „Garden Profit Tracker“ links, **Uptime** (aktive Zeit der Session) rechts; davor `AFK` (orange) bzw. `STOPPED` (rot).
+- Dünne Linie unter dem Titel, darunter Zeilen mit Label links und Wert rechtsbündig.
+
+## Im Inventar (seit 0.2.1, Knöpfe seit 0.2.3)
+Öffnet man das eigene Inventar (E) in der Garden, wird das Panel darüber gezeichnet; darunter (bzw. darüber, wenn unten kein Platz) zwei Knöpfe im BlazeUtils-Stil (dunkles Kästchen, farbige Unterkante):
+- **Stop** (orange) / **Resume** (grün): hält Uhr und Zählen an (gleich wie der Schalter „Tracker“ in den Einstellungen).
+- **Reset** (rot): Session zurücksetzen, zweimal klicken innerhalb 3 s („Click again!“).
+Code: `hud/InventoryPanel`.

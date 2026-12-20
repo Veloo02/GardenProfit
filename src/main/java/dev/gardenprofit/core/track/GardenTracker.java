@@ -94,6 +94,20 @@ public final class GardenTracker {
 		return inGarden;
 	}
 
+	/** AFK: Uhr steht, bis wieder etwas passiert. */
+	public boolean afk(long now) {
+		return !clock.active(now);
+	}
+
+	/** Stop/Resume aus dem Inventar: Tracker an/aus (Uhr und Buchungen). */
+	public void setStopped(boolean stopped) {
+		settings.enabled = !stopped;
+	}
+
+	public boolean stopped() {
+		return !settings.enabled;
+	}
+
 	public boolean noCultivating() {
 		return noCultivating;
 	}

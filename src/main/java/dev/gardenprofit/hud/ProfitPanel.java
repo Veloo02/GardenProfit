@@ -38,13 +38,23 @@ public final class ProfitPanel {
 		}
 	}
 
+	/** Dünne Linie unter dem Titel (BlazeUtils Theme.HAIR). */
+	private static final int HAIR = 0x24FFFFFF;
+	private static final int MIN_W = 120, GAP = 10;
+
 	/** Zeichnet das Panel an der eingestellten Position. */
 	public static void draw(GuiGraphicsExtractor g, Font font, Config cfg) {
-		List<String> lines = PanelLines.build(GardenProfit.tracker(), Simulation.active());
-		int w = 0;
-		for (String l : lines) w = Math.max(w, font.width(l));
+		boolean sim = Simulation.active();
+		List<String> lines = PanelLines.build(GardenProfit.tracker(), sim);
+		String title = lines.getFirst(), time = PanelLines.uptime(GardenProfit.tracker(), sim, GardenProfit.now());
+		// Zeilen „Label: Wert“ → Label links, Wert rechtsbündig (wie BlazeUtils); Zeilen ohne „: “ ganz links
+		int w = Math.max(MIN_W, font.width(title) + GAP + font.width(time));
+		for (int i = 1; i < lines.size(); i++) {
+			String[] lv = split(lines.get(i));
+			w = Math.max(w, lv[1] == null ? font.width(lv[0]) : font.width(lv[0]) + GAP + font.width(lv[1]));
+		}
 		int lineH = font.lineHeight + 1;
-		int h = lines.size() * lineH;
+		int h = lineH + 4 + (lines.size() - 1) * lineH;
 		Minecraft mc = Minecraft.getInstance();
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
 		float s = cfg.hudScale;
@@ -54,11 +64,25 @@ public final class ProfitPanel {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(s, s);
-		int ly = 0;
-		for (String l : lines) {
-			g.text(font, l, 0, ly, 0xFFFFFFFF, true);
+		g.text(font, title, 0, 0, 0xFFFFFFFF, true);
+		g.text(font, time, w - font.width(time), 0, 0xFFFFFFFF, true);
+		g.fill(0, lineH, w, lineH + 1, HAIR);
+		int ly = lineH + 4;
+		for (int i = 1; i < lines.size(); i++) {
+			String[] lv = split(lines.get(i));
+			g.text(font, lv[0], 0, ly, 0xFFFFFFFF, true);
+			if (lv[1] != null) g.text(font, lv[1], w - font.width(lv[1]), ly, 0xFFFFFFFF, true);
 			ly += lineH;
 		}
 		g.pose().popMatrix();
+	}
+
+	/** „§7Farming: §6 24k“ → {„§7Farming“, „§6 24k“}; ohne „: “ → {Zeile, null}. */
+	static String[] split(String line) {
+		int i = line.indexOf(": ");
+		if (i < 0) return new String[]{line, null};
+		String label = line.substring(0, i), value = line.substring(i + 2);
+		// Farbe des Labels für den Wert nicht übernehmen: Wert bringt eigene Codes mit
+		return new String[]{label, value.strip()};
 	}
 }

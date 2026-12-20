@@ -18,10 +18,6 @@ public final class PanelLines {
 		Ledger rows = st.rowsShowTotal && !simulating ? total : session;
 		List<String> out = new ArrayList<>();
 		out.add("§e§lGarden Profit Tracker" + (simulating ? " §7(sim)" : ""));
-		if (!st.enabled) {
-			out.add("§7Tracking paused");
-			return out;
-		}
 		for (Source s : Source.values()) {
 			if (!st.on(s)) continue;
 			double val = rows.value(s, v);
@@ -47,6 +43,14 @@ public final class PanelLines {
 		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.grouped(Math.round(perHour)) + " coins"));
 		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.grouped(Math.round(total.profit(v, st::on))) + " coins");
 		return out;
+	}
+
+	/** Rechts in der Titelzeile: aktive Zeit, dazu STOPPED bzw. AFK (wie das Session-Panel in BlazeUtils). */
+	public static String uptime(GardenTracker t, boolean simulating, long now) {
+		long ms = t.sessions().session().activeMs;
+		if (t.stopped()) return "§cSTOPPED  §7" + Fmt.duration(ms);
+		if (!simulating && t.inGarden() && t.afk(now)) return "§6AFK  §7" + Fmt.duration(ms);
+		return "§7" + Fmt.duration(ms);
 	}
 
 	/** B3: Aufschlüsselung (für Chat und Menüseite), ohne Farbcodes-Abhängigkeit im Inhalt. */

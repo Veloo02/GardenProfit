@@ -2,20 +2,28 @@ package dev.gardenprofit.hud;
 
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.Config;
+import dev.gardenprofit.config.ConfigManager;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Panel im eigenen Inventar (Taste E) wie bei SkyHanni: Panel wird über dem Inventar gezeichnet, darunter ein Knopf
- * „Reset Session“ (zweimal klicken). Nur eigenes Klicken auf eigenen Knopf – nichts wird ans Spiel/den Server gesendet.
+ * Panel im eigenen Inventar (Taste E), Design wie das Session-Panel aus BlazeUtils: darunter Knöpfe „Stop/Resume“
+ * (Uhr und Zählen anhalten) und „Reset“ (zweimal klicken). Nur ein Klick auf den eigenen Knopf wird abgefangen,
+ * alles andere geht unverändert ans Spiel – nichts wird gesendet.
  */
 public final class InventoryPanel {
 	private static final long CONFIRM_MS = 3_000;
+	private static final int STOP = 0, RESET = 1;
+	/** {x1, y1, x2, y2, Aktion} der zuletzt gezeichneten Knöpfe. */
+	private static final List<int[]> BUTTONS = new CopyOnWriteArrayList<>();
 	private static long confirmUntil;
 	private static boolean errorLogged;
 
@@ -25,42 +33,69 @@ public final class InventoryPanel {
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof InventoryScreen)) return;
-			Button reset = Button.builder(Component.literal("Reset Session"), InventoryPanel::click).bounds(0, 0, 80, 14).build();
-			reset.visible = false;
-			Screens.getWidgets(screen).add(reset);
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+				BUTTONS.clear();
 				try {
-					boolean show = visible();
-					reset.visible = show;
-					if (!show) return;
+					if (!visible()) return;
 					ProfitPanel.draw(g, mc.font, GardenProfit.config());
-					int[] r = ProfitPanel.bounds;
-					reset.setPosition(r[0], r[3] + 3);
-					long now = GardenProfit.now();
-					reset.setMessage(Component.literal(now < confirmUntil ? "§cClick again!" : "Reset Session"));
+					buttons(g, mc.font);
 				} catch (Exception e) {
+					BUTTONS.clear();
 					if (!errorLogged) {
 						errorLogged = true;
 						GardenProfit.LOG.warn("Fehler beim Panel im Inventar (weitere werden nicht geloggt)", e);
 					}
 				}
 			});
+			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+				for (int[] b : BUTTONS) {
+					if (event.x() >= b[0] && event.x() < b[2] && event.y() >= b[1] && event.y() < b[3]) {
+						click(b[4]);
+						return false; // Klick gehört zum Knopf, nicht ans Inventar
+					}
+				}
+				return true;
+			});
 		});
 	}
 
 	private static boolean visible() {
 		Config cfg = GardenProfit.config();
-		Minecraft mc = Minecraft.getInstance();
-		if (cfg == null || mc.player == null) return false;
+		if (cfg == null || Minecraft.getInstance().player == null) return false;
 		return Simulation.active() || !cfg.onlyInGarden || GardenProfit.tracker().inGarden();
 	}
 
-	private static void click(Button b) {
+	/** Dunkles Kästchen mit farbiger Unterkante (BlazeUtils-Stil), unter dem Panel bzw. darüber, wenn unten kein Platz ist. */
+	private static void buttons(GuiGraphicsExtractor g, Font font) {
+		boolean stopped = GardenProfit.tracker().stopped();
+		boolean confirm = GardenProfit.now() < confirmUntil;
+		String[] labels = {stopped ? "Resume" : "Stop", confirm ? "Click again!" : "Reset"};
+		int[] colors = {stopped ? 0xFF55FF55 : 0xFFFFAA00, 0xFFFF5555};
+		int[] r = ProfitPanel.bounds;
+		int bx = r[0], by = r[3] + 4;
+		if (by + 14 > Minecraft.getInstance().getWindow().getGuiScaledHeight()) by = r[1] - 16;
+		for (int i = 0; i < labels.length; i++) {
+			int bw = font.width(labels[i]) + 10;
+			g.fill(bx, by, bx + bw, by + 12, 0xFF1E1E1E);
+			g.fill(bx, by + 11, bx + bw, by + 12, colors[i]);
+			g.text(font, labels[i], bx + 5, by + 2, colors[i], true);
+			BUTTONS.add(new int[]{bx, by, bx + bw, by + 12, i});
+			bx += bw + 4;
+		}
+	}
+
+	private static void click(int action) {
 		long now = GardenProfit.now();
-		if (now < confirmUntil) {
-			confirmUntil = 0;
-			GardenProfit.tracker().sessions().resetSession(now);
-			GardenProfit.saveAll();
-		} else confirmUntil = now + CONFIRM_MS;
+		var t = GardenProfit.tracker();
+		if (action == STOP) {
+			t.setStopped(!t.stopped());
+			ConfigManager.saveConfig(GardenProfit.config());
+		} else if (action == RESET) {
+			if (now < confirmUntil) {
+				confirmUntil = 0;
+				t.sessions().resetSession(now);
+				GardenProfit.saveAll();
+			} else confirmUntil = now + CONFIRM_MS;
+		}
 	}
 }

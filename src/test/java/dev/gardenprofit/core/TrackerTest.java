@@ -491,4 +491,22 @@ class TrackerTest {
 		assertEquals(0, session().profit(t.valuer(), settings::on), 1e-9);
 		assertFalse(session().breakdown(Source.PESTS, t.valuer()).getFirst().known());
 	}
+
+	@Test
+	void stopFreezesClockAndBookings() {
+		t.onChat("SPRAYONATOR! You sprayed Plot - 7 with Compost!", now);
+		t.tick(now);
+		t.tick(now + 10_000);
+		long active = session().activeMs;
+		assertTrue(active > 0);
+		assertFalse(dev.gardenprofit.core.track.PanelLines.uptime(t, false, now + 10_000).contains("STOPPED"));
+		t.setStopped(true);
+		t.tick(now + 20_000);
+		t.onChat("SPRAYONATOR! You sprayed Plot - 7 with Compost!", now + 20_000);
+		assertEquals(active, session().activeMs);
+		assertEquals(1, session().count(Source.SPRAYS));
+		assertTrue(dev.gardenprofit.core.track.PanelLines.uptime(t, false, now + 20_000).startsWith("§cSTOPPED"));
+		t.setStopped(false);
+		assertFalse(t.stopped());
+	}
 }
