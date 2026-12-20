@@ -43,7 +43,7 @@ public class GardenProfitClient implements ClientModInitializer {
 		GardenProfit.init();
 		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.gardenprofit.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), category));
+				"key.gardenprofit.menu", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), ProfitPanel::render);
 		ChatHook.register();
 		ClientTickEvents.END_CLIENT_TICK.register(GardenProfitClient::onTick);
