@@ -242,6 +242,7 @@ class TrackerTest {
 		prices.put("POTATO_ITEM", 3);
 		t.onSack(List.of(ch("Potato", 2_400, "Agronomy Sack"), ch("Beady Eyes", 1, "Garden Sack"), ch("Not Just A Pest Vinyl", 1, "Vinyl Sack"),
 				ch("Fish Bait", 5, "Bait Sack"), ch("Potato", -100, "Agronomy Sack")), now);
+		t.tick(now + ItemFlow.TRANSFER_MS + ItemFlow.HOLD_MS); // Minus wartet auf Inventar-Zugang, dann Verlust
 		assertEquals(2_300, amount(Source.FARMING, "POTATO_ITEM")); // −100 ohne Menü = verrechnet
 		assertEquals(6_900, session().value(Source.FARMING, t.valuer()), 1e-9);
 		assertEquals(1, amount(Source.PESTS, "Beady Eyes"));
@@ -341,6 +342,7 @@ class TrackerTest {
 		long window = dev.gardenprofit.core.parse.SackChangeParser.windowMs("[Sacks] +1,679 items, -1,621 items. (Last 6s.)");
 		assertEquals(6_000, window);
 		t.onSack(changes, window, now);
+		t.tick(now + ItemFlow.TRANSFER_MS + 1);
 		assertEquals(19, amount(Source.FARMING, "WHEAT"));
 		assertEquals(4, amount(Source.FARMING, "Enchanted Wheat"));
 		assertEquals(29, amount(Source.FARMING, "SEEDS"));
@@ -378,6 +380,28 @@ class TrackerTest {
 		assertEquals(53, amount(Source.FARMING, "WHEAT"));
 		assertEquals(577, amount(Source.FARMING, "SEEDS")); // 27,937 - 171×160; Rest (596) war Menü → kein Verlust
 		assertEquals(118, amount(Source.FARMING, "Enchanted Wheat"));
+	}
+
+	@Test
+	void sackToInventoryIsNoLoss() {
+		prices.put("Slow and Groovy Vinyl", 1);
+		t.onSack(List.of(ch("Slow and Groovy Vinyl", 0, "Vinyl Sack")), 5_000, now); // Sack-Item gelernt (wie aus sackitems.json)
+		t.onGardenInventory(Map.of(), false, null, now);
+		// Inventar-Zugang zuerst, Sack-Meldung bis 30 s später
+		t.onGardenInventory(Map.of("Slow and Groovy Vinyl", 5L), false, null, now + 1_000);
+		t.onSack(List.of(ch("Slow and Groovy Vinyl", -5, "Vinyl Sack")), 5_000, now + 20_000);
+		t.tick(now + 120_000);
+		assertEquals(0, amount(Source.PESTS, "Slow and Groovy Vinyl"));
+		// umgekehrt: Sack-Meldung zuerst
+		t.onSack(List.of(ch("Slow and Groovy Vinyl", -2, "Vinyl Sack")), 5_000, now + 130_000);
+		assertEquals(0, amount(Source.PESTS, "Slow and Groovy Vinyl"));
+		t.onGardenInventory(Map.of("Slow and Groovy Vinyl", 7L), false, null, now + 131_000);
+		t.tick(now + 300_000);
+		assertEquals(0, amount(Source.PESTS, "Slow and Groovy Vinyl"));
+		// wirklich weg (z. B. verkauft ohne Menü): nach Ablauf Minus
+		t.onSack(List.of(ch("Slow and Groovy Vinyl", -1, "Vinyl Sack")), 5_000, now + 400_000);
+		t.tick(now + 400_000 + ItemFlow.TRANSFER_MS + 1);
+		assertEquals(-1, amount(Source.PESTS, "Slow and Groovy Vinyl"));
 	}
 
 	@Test

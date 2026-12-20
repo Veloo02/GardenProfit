@@ -61,9 +61,10 @@ public final class PanelLines {
 		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
 		double profit = session.profit(v, st::on) + pending;
 		double perHour = session.activeMs < 60_000 ? Double.NaN : profit / (session.activeMs / 3_600_000.0);
-		out.add("§eSession Profit: §6" + Fmt.grouped(Math.round(profit)) + " coins");
-		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.grouped(Math.round(perHour)) + " coins"));
-		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.grouped(Math.round(total.profit(v, st::on) + pending)) + " coins");
+		// gleich gerundet wie die Quellenzeilen (Nutzerwunsch 20.12.)
+		out.add("§eSession Profit: §6" + Fmt.shortNumber(profit));
+		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.shortNumber(perHour)));
+		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.shortNumber(total.profit(v, st::on) + pending));
 		return out;
 	}
 

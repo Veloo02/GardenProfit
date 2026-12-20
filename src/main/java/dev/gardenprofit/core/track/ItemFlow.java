@@ -68,6 +68,8 @@ public final class ItemFlow {
 	private final List<Pending> held = new ArrayList<>();
 	/** Im Sack-Menü aus dem Inventar eingelagert (source = null). */
 	private final List<Pending> transferred = new ArrayList<>();
+	/** Aus dem Sack genommen (Minus-Zeile ohne Menü): wartet auf den passenden Inventar-Zugang, sonst Verlust. */
+	private final List<Pending> withdrawn = new ArrayList<>();
 	/** Gelernte Sack-Items: Name (klein) → Sack. */
 	private final Map<String, String> known = new LinkedHashMap<>();
 
@@ -160,7 +162,12 @@ public final class ItemFlow {
 					booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), -pressed);
 					loss += pressed;
 				}
-				if (loss < 0 && !menuInWindow) booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), loss);
+				if (loss < 0 && !menuInWindow) {
+					// Sack → Inventar (Dump 20.12.: 6 Vinyls herausgenommen, Panel zeigte kurz 300k weniger):
+					// schon im Inventar wartende Zugänge aufheben, Rest auf den Zugang warten lassen
+					loss += take(held, c.item(), -loss, now);
+					if (loss < 0) withdrawn.add(new Pending(defaultSource(c.item(), c.sack()), c.item(), -loss, now + TRANSFER_MS, true));
+				}
 				continue;
 			}
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
@@ -207,6 +214,7 @@ public final class ItemFlow {
 		for (String k : keys) {
 			long d = counts.getOrDefault(k, 0L) - base.getOrDefault(k, 0L);
 			if (d == 0 || !tracked(k)) continue;
+			if (d > 0) d -= take(withdrawn, k, d, now);
 			if (d > 0) held.add(new Pending(null, k, d, now + HOLD_MS, false));
 			else booker.book(defaultSource(k, null), bookKey(k), d);
 		}
@@ -234,12 +242,22 @@ public final class ItemFlow {
 			}
 		}
 		transferred.removeIf(p -> p.left <= 0 || p.until <= now);
+		for (Iterator<Pending> it = withdrawn.iterator(); it.hasNext(); ) {
+			Pending p = it.next();
+			if (p.left <= 0) {
+				it.remove();
+			} else if (p.until <= now) {
+				it.remove();
+				booker.book(p.source, bookKey(p.item), -p.left); // nie im Inventar angekommen → wirklich weg
+			}
+		}
 	}
 
 	public void clearPending() {
 		expected.clear();
 		held.clear();
 		transferred.clear();
+		withdrawn.clear();
 		base = null;
 	}
 
