@@ -59,7 +59,9 @@ public final class ItemFlow {
 			"tool exp capsule", Source.FARMING,
 			"rarefinder chip", Source.FARMING,
 			"quickdraw chip", Source.FARMING,
-			"bookworm's favorite book", Source.PESTS);
+			"bookworm's favorite book", Source.PESTS,
+			"clipped wings", Source.PESTS,
+			"chirping stereo", Source.PESTS);
 
 	private final Booker booker;
 	private long lastMenuAt = Long.MIN_VALUE / 4;

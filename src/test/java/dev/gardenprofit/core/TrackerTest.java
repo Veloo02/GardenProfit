@@ -172,6 +172,8 @@ class TrackerTest {
 		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);
 		assertEquals(100_000, t.valuer().income("Tool Exp Capsule"), 1e-9);
 		assertEquals(250_000, t.valuer().income("Overclocker 3000"), 1e-9);
+		assertEquals(25_000, t.valuer().income("Clipped Wings"), 1e-9);
+		assertEquals(100_000, t.valuer().income("Chirping Stereo"), 1e-9);
 	}
 
 	@Test

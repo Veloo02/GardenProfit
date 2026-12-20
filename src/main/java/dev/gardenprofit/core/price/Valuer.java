@@ -16,11 +16,18 @@ public final class Valuer {
 	/** Vinyls (Pest-Drops) immer zum NPC-Preis: 50k pro Stück (Nutzerwunsch 20.12.). */
 	public static final double VINYL_NPC = 50_000;
 	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
-	static final java.util.Map<String, Double> FIXED = java.util.Map.of(
-			"quickdraw chip", 25_000.0, "quickdraw_garden_chip", 25_000.0,
-			"tool exp capsule", 100_000.0, "tool_exp_capsule", 100_000.0,
-			"overclocker 3000", 250_000.0, "overclocker_3000", 250_000.0,
-			"slug", 250_000.0); // Slug-Pet droppt nur noch Common
+	static final java.util.Map<String, Double> FIXED = java.util.Map.ofEntries(
+			java.util.Map.entry("quickdraw chip", 25_000.0),
+			java.util.Map.entry("quickdraw_garden_chip", 25_000.0),
+			java.util.Map.entry("tool exp capsule", 100_000.0),
+			java.util.Map.entry("tool_exp_capsule", 100_000.0),
+			java.util.Map.entry("overclocker 3000", 250_000.0),
+			java.util.Map.entry("overclocker_3000", 250_000.0),
+			java.util.Map.entry("clipped wings", 25_000.0),
+			java.util.Map.entry("clipped_wings", 25_000.0),
+			java.util.Map.entry("chirping stereo", 100_000.0),
+			java.util.Map.entry("chirping_stereo", 100_000.0),
+			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 
 
 	private final PriceSource source;
