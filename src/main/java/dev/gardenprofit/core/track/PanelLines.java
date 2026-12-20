@@ -47,7 +47,7 @@ public final class PanelLines {
 					default -> "";
 				};
 				// Zähler links beim Namen, Wert rechtsbündig wie alle anderen (Nutzerwunsch 20.12.)
-				out.add("§7" + s.label + extra + "§7: §6" + Fmt.shortNumber(val));
+				out.add("§a" + s.label + extra + "§7: §a" + Fmt.shortNumber(val)); // Einnahmen grün, Ausgaben rot (Nutzerwunsch)
 				if (src != null) src.add(s);
 			} else if (s == Source.COMPOSTER_INPUT) {
 				if (val > 0) {
