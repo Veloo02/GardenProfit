@@ -36,3 +36,6 @@ Mockup: `mockup-hud.png`.
 
 ## Detail (statt Hover – hält es einfach)
 - `/gardenprofit breakdown` schreibt die Aufschlüsselung in den Chat: je Quelle die Items mit Menge × Preis, Kosten je Item, aktive Zeit. Gleicher Inhalt als Seite „Breakdown“ im Menü.
+
+## Im Inventar (seit 0.2.1, Nutzerwunsch)
+Öffnet man das eigene Inventar (E) in der Garden, wird das Panel darüber gezeichnet; darunter ein Knopf **Reset Session** (zweimal klicken innerhalb 3 s). Code: `hud/InventoryPanel`.

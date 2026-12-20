@@ -50,7 +50,10 @@ public final class Patterns {
 		DEFAULTS.put("bazaarBought", "\\[Bazaar\\] Bought (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
 		// G5/G16/G22 Sidebar
 		DEFAULTS.put("purse", "(?:Purse|Piggy): (?<purse>[\\d,]+)(?: .*)?");
-		DEFAULTS.put("garden", "⏣ (?:The Garden|Plot - (?<plot>.+?))(?: [^\\w\\s]?\\s?x\\d+)?");
+		// ⏣ optional (kann als Ressourcenpaket-Glyphe kommen und wird dann entfernt); Pest-Anzeige „ൠ x2“ am Ende erlaubt
+		DEFAULTS.put("garden", "(?:⏣\\s*)?(?:The Garden|Plot - (?<plot>\\S+(?: \\S+)*?))(?:\\s+(?:[^\\w\\s]\\s?)?x\\d+|\\s+[^\\w\\s].*)?");
+		// Ersatz über die Tab-Liste
+		DEFAULTS.put("tabGarden", "Area: (?:The )?Garden");
 		DEFAULTS.put("brass", "(?:Copper|Brass): (?<brass>[\\d,]+).*");
 	}
 

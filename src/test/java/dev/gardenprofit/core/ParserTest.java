@@ -231,6 +231,14 @@ class ParserTest {
 		assertEquals(423_085_766L, garden.purse());
 		assertFalse(SidebarParser.parse(List.of(" ⏣ Village", "Purse: 5")).inGarden());
 		assertEquals(3_416, SidebarParser.parse(List.of("Copper: 3,416")).brass());
+		// Varianten: Glyphe statt ⏣ (entfernt), Pest-Anzeige, Plot mit Namen
+		assertTrue(SidebarParser.parse(List.of("The Garden")).inGarden());
+		assertTrue(SidebarParser.parse(List.of("⏣ The Garden ൠ x3")).inGarden());
+		assertEquals("7", SidebarParser.parse(List.of("Plot - 7 ൠ x2")).plot());
+		assertEquals("Hay Farm", SidebarParser.parse(List.of("⏣ Plot - Hay Farm")).plot());
+		assertFalse(SidebarParser.parse(List.of("⏣ The Barn")).inGarden());
+		assertTrue(SidebarParser.parse(List.of("⏣ Village"), List.of("§b§lArea: §7Garden")).inGarden());
+		assertFalse(SidebarParser.parse(List.of("⏣ Village"), List.of("Area: Hub")).inGarden());
 	}
 
 	// ---------------------------------------------------------------- G12 Sacks

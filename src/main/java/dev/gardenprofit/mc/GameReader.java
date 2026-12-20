@@ -44,7 +44,7 @@ public final class GameReader {
 		boolean menuOpen = screen instanceof AbstractContainerScreen<?> && !(screen instanceof InventoryScreen);
 
 		if (tick % SIDEBAR_EVERY == 0) {
-			SidebarParser.Info info = SidebarParser.parse(SidebarReader.rawLines(mc));
+			SidebarParser.Info info = SidebarParser.parse(SidebarReader.rawLines(mc), tabLines(mc));
 			PriceService.fast = info.inGarden();
 			t.onSidebar(info, menuOpen, now);
 		}
@@ -92,6 +92,20 @@ public final class GameReader {
 			t.onVisitorOffer(Text.clean(cs.getTitle().getString()), offer, now);
 			return;
 		}
+	}
+
+	/** Tab-Liste als Text (nur für die Garden-Erkennung). */
+	static List<String> tabLines(Minecraft mc) {
+		List<String> out = new java.util.ArrayList<>();
+		try {
+			if (mc.getConnection() == null) return out;
+			for (var p : mc.getConnection().getListedOnlinePlayers()) {
+				var name = p.getTabListDisplayName();
+				if (name != null) out.add(name.getString());
+			}
+		} catch (Exception ignored) {
+		}
+		return out;
 	}
 
 	/** Welt-/Serverwechsel. */
