@@ -6,6 +6,7 @@ import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.parse.SackChangeParser.Change;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -135,13 +136,30 @@ public final class ItemFlow {
 	public void onSack(List<Change> changes, boolean active, long windowMs, long now) {
 		// Menü im Zeitraum offen → Abgänge sind Umlagern/Visitor/Bazaar/Composter (eigene Regeln), kein Verlust
 		boolean menuInWindow = now - lastMenuAt <= windowMs + SETTLE_MS;
+		// Selbst-Pressen des Enchanted Agronomy Sack (+118 Enchanted Wheat ↔ -18,880 Wheat) immer verrechnen,
+		// auch wenn im Zeitraum ein Menü offen war (Dump 20.12.: sonst 55k Wheat zu viel)
+		Map<CropType, Long> compacted = new EnumMap<>(CropType.class);
+		for (Change c : changes) {
+			CropType from = compactedFrom(c.item());
+			if (from != null && c.delta() > 0 && SackChangeParser.tracked(c.sack()))
+				compacted.merge(from, c.delta() * from.enchantedFactor, Long::sum);
+		}
 		for (Change c : changes) {
 			if (!SackChangeParser.tracked(c.sack())) continue;
 			known.put(norm(c.item()), c.sack());
 			if (!active) continue;
 			if (c.delta() < 0) {
 				// Sack presst selbst (-640 Wheat, +4 Enchanted Wheat) bzw. /gfs ins Inventar → Minus verrechnen
-				if (!menuInWindow) booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), c.delta());
+				long loss = c.delta();
+				CropType raw = rawCrop(c.item());
+				long credit = raw != null ? compacted.getOrDefault(raw, 0L) : 0;
+				if (credit > 0) {
+					long pressed = Math.min(-loss, credit);
+					compacted.put(raw, credit - pressed);
+					booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), -pressed);
+					loss += pressed;
+				}
+				if (loss < 0 && !menuInWindow) booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), loss);
 				continue;
 			}
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
@@ -263,6 +281,26 @@ public final class ItemFlow {
 	}
 
 	/** Buchungsschlüssel: Crops als Item-ID (Bewertung mit Enchanted-Form), sonst Anzeigename wie im Spiel. */
+	/** „Enchanted Wheat“ → WHEAT (Sack presst daraus), sonst null. */
+	static CropType compactedFrom(String item) {
+		if (item == null) return null;
+		String id = item.toUpperCase(Locale.ROOT).replace(' ', '_');
+		id = switch (id) {
+			case "ENCHANTED_COCOA_BEANS" -> "ENCHANTED_COCOA";
+			case "ENCHANTED_NETHER_WART" -> "ENCHANTED_NETHER_STALK";
+			case "ENCHANTED_MELON_SLICE" -> "ENCHANTED_MELON";
+			default -> id;
+		};
+		for (CropType c : CropType.values()) if (id.equals(c.enchantedId)) return c;
+		return null;
+	}
+
+	/** Roh-Crop aus der Sack-Zeile („Wheat“, „Melon Slice“) oder null. */
+	static CropType rawCrop(String item) {
+		if ("Melon Slice".equalsIgnoreCase(item)) return CropType.MELON;
+		return CropType.byLabel(item);
+	}
+
 	private String bookKey(String item) {
 		CropType c = CropType.byLabel(item);
 		return c != null ? c.itemId : item;

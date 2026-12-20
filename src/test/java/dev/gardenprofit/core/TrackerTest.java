@@ -314,6 +314,20 @@ class TrackerTest {
 	}
 
 	@Test
+	void sackCompactionCountsEvenWithMenuOpen() {
+		// Dump 20.12.: Menü im Zeitraum offen → Minus-Zeilen wurden ignoriert, 55k Wheat zu viel
+		t.onGardenInventory(Map.of(), true, "Bazaar ➜ Oddities", now);
+		t.onGardenInventory(Map.of(), false, null, now + 1_000);
+		t.onSack(List.of(ch("Enchanted Wheat", 118, "Enchanted Agronomy Sack"), ch("Wheat", 18_933, "Agronomy Sack, Agronomy Sack"),
+				ch("Enchanted Seeds", 171, "Enchanted Agronomy Sack"), ch("Seeds", 27_937, "Agronomy Sack, Agronomy Sack"),
+				ch("Seeds", -27_956, "Agronomy Sack, Agronomy Sack"), ch("Wheat", -18_880, "Agronomy Sack, Agronomy Sack")), 30_000, now + 20_000);
+		t.tick(now + 20_000 + ItemFlow.HOLD_MS + ItemFlow.EXPECT_MS);
+		assertEquals(53, amount(Source.FARMING, "WHEAT"));
+		assertEquals(577, amount(Source.FARMING, "SEEDS")); // 27,937 - 171×160; Rest (596) war Menü → kein Verlust
+		assertEquals(118, amount(Source.FARMING, "Enchanted Wheat"));
+	}
+
+	@Test
 	void alwaysTrackedInventoryDrops() {
 		t.onGardenInventory(Map.of(), false, null, now);
 		t.onGardenInventory(Map.of("Tool Exp Capsule", 4L, "Overclocker 3000", 1L, "Rarefinder Chip", 1L), false, null, now + 50);
