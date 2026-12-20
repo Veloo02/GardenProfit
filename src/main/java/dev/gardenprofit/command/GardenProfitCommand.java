@@ -49,6 +49,8 @@ public final class GardenProfitCommand {
 							.executes(ctx -> run(() -> Messages.info("Usage: /" + name + " price <item name or ID>")))
 							.then(ClientCommands.argument("item", StringArgumentType.greedyString())
 									.executes(ctx -> run(() -> price(StringArgumentType.getString(ctx, "item"))))))
+					.then(ClientCommands.literal("greenhouse").executes(ctx -> run(() -> GardenProfitClient.open(new dev.gardenprofit.gui.GreenhouseScreen(null)))))
+					.then(ClientCommands.literal("gh").executes(ctx -> run(() -> GardenProfitClient.open(new dev.gardenprofit.gui.GreenhouseScreen(null)))))
 					.then(ClientCommands.literal("sim")
 							.executes(ctx -> run(Simulation::start))
 							.then(ClientCommands.literal("stop").executes(ctx -> run(Simulation::stop)))));

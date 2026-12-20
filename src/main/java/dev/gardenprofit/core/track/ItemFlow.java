@@ -202,6 +202,13 @@ public final class ItemFlow {
 	 * G12. @param active in der Garden (oder gerade erst verlassen) – sonst nur lernen
 	 * @param windowMs Zeitraum der Meldung („Last 28s.“)
 	 */
+	/** Im Greenhouse-Plot: jeder Sack und jeder Inventar-Zugang zählt (Mutationen, Sack-Name ❓, Nutzerwunsch 20.12.). */
+	public boolean greenhouse;
+
+	private boolean trackedSack(String sack) {
+		return greenhouse || SackChangeParser.tracked(sack);
+	}
+
 	public void onSack(List<Change> changes, boolean active, long windowMs, long now) {
 		// Menü im Zeitraum offen → Abgänge sind Umlagern/Visitor/Bazaar/Composter (eigene Regeln), kein Verlust
 		MenuKind menu = menuIn(now - windowMs - SETTLE_MS, now);
@@ -211,7 +218,7 @@ public final class ItemFlow {
 		Map<CropType, Long> compacted = new EnumMap<>(CropType.class);
 		for (Change c : changes) {
 			CropType from = compactedFrom(c.item());
-			if (from != null && c.delta() > 0 && SackChangeParser.tracked(c.sack()))
+			if (from != null && c.delta() > 0 && trackedSack(c.sack()))
 				compacted.merge(from, c.delta() * from.enchantedFactor, Long::sum);
 		}
 		// Zweite Pressstufe im Sack (+2 Enchanted Baked Potato, -320 Enchanted Potato): reines Umwandeln von schon
@@ -221,7 +228,7 @@ public final class ItemFlow {
 		if (!craftedNow) {
 			Set<String> plus = new HashSet<>(), minus = new HashSet<>();
 			for (Change c : changes) {
-				if (!SackChangeParser.tracked(c.sack())) continue;
+				if (!trackedSack(c.sack())) continue;
 				(c.delta() > 0 ? plus : minus).add(norm(c.item()));
 			}
 			for (String p : plus) {
@@ -233,7 +240,7 @@ public final class ItemFlow {
 			}
 		}
 		for (Change c : changes) {
-			if (!SackChangeParser.tracked(c.sack())) continue;
+			if (!trackedSack(c.sack())) continue;
 			known.put(norm(c.item()), c.sack());
 			if (converted.contains(norm(c.item()) + (c.delta() > 0 ? "+" : "-"))) continue;
 			if (!active) continue;
@@ -314,9 +321,10 @@ public final class ItemFlow {
 		keys.addAll(counts.keySet());
 		for (String k : keys) {
 			long d = counts.getOrDefault(k, 0L) - base.getOrDefault(k, 0L);
-			if (d == 0 || !tracked(k)) continue;
+			boolean gh = greenhouse && d > 0 && !tracked(k);
+			if (d == 0 || !(tracked(k) || gh)) continue;
 			if (d > 0) d -= take(withdrawn, k, d, now);
-			if (d > 0) held.add(new Pending(null, k, d, now + HOLD_MS, false));
+			if (d > 0) held.add(new Pending(gh ? Source.GREENHOUSE : null, k, d, now + HOLD_MS, false));
 			else if (CropType.isFarmItem(k)) booker.book(defaultSource(k, null), bookKey(k), d); // Compactor: −160 Crops, +1 Enchanted
 			// Drops, die später benutzt/verkauft/weggeworfen werden (Overclocker aufs Tool, Capsule), bleiben Profit (Nutzer 20.12.);
 			// landet das Item im Sack, wird der Sack-Zugang verschluckt
@@ -359,7 +367,7 @@ public final class ItemFlow {
 				it.remove();
 			} else if (p.until <= now) {
 				it.remove();
-				gain(p.item, p.left, defaultSource(p.item, null), now);
+				gain(p.item, p.left, p.source != null ? p.source : defaultSource(p.item, null), now);
 			}
 		}
 		for (Iterator<Pending> it = expected.iterator(); it.hasNext(); ) {

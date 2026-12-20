@@ -120,7 +120,51 @@ public final class GardenTracker {
 
 	// ------------------------------------------------------------------ Buchen
 
+	// ------------------------------------------------------------------ Greenhouse-Plots
+
+	/** Aufenthalt im Greenhouse-Plot (Sidebar-Proben, ~0,5 s Abstand), für Sack-Meldungen mit Zeitraum. */
+	private final java.util.ArrayDeque<long[]> ghSamples = new java.util.ArrayDeque<>();
+	private boolean inGreenhouse;
+	private long lastNow;
+	/** Zeitraum der gerade verarbeiteten Sack-Meldung, sonst -1 (= jetzt). */
+	private long routeWindowMs = -1;
+
+	private String plot;
+
+	/** Plotname aus der Sidebar („4“), null außerhalb eines Plots. */
+	public String plot() {
+		return plot;
+	}
+
+	public boolean inGreenhouse() {
+		return inGreenhouse;
+	}
+
+	/** Anteil der Proben im Greenhouse im Zeitraum (NaN ohne Proben). */
+	double greenhouseShare(long from, long to) {
+		int all = 0, gh = 0;
+		for (long[] x : ghSamples) {
+			if (x[0] < from || x[0] > to) continue;
+			all++;
+			if (x[1] != 0) gh++;
+		}
+		return all == 0 ? Double.NaN : (double) gh / all;
+	}
+
+	/** Farming/Pests aus einem Greenhouse-Plot zählen als Greenhouse (Nutzerwunsch 20.12.). */
+	private Source route(Source s) {
+		if (s != Source.FARMING && s != Source.BOUNTIFUL && s != Source.PESTS) return s;
+		boolean gh;
+		if (routeWindowMs < 0) gh = inGreenhouse;
+		else {
+			double share = greenhouseShare(lastNow - routeWindowMs, lastNow);
+			gh = Double.isNaN(share) ? inGreenhouse : share >= 0.5;
+		}
+		return gh ? Source.GREENHOUSE : s;
+	}
+
 	private void income(Source s, String item, long amount) {
+		s = route(s);
 		if (!tracking() || !settings.on(s) || amount <= 0) return;
 		sessions.session().addIncome(s, item, amount, valuer);
 		Ledger t = sessions.totalOrNull();
@@ -141,6 +185,7 @@ public final class GardenTracker {
 	}
 
 	private void itemBooking(Source s, String item, long amount) {
+		s = route(s);
 		if (s.cost) {
 			// Composter: Input zum Verkaufswert (war vorher Profit), Fuel zum Kaufpreis
 			cost(s, item, amount, s == Source.COMPOSTER_INPUT ? valuer.income(item) : Double.NaN);
@@ -158,6 +203,7 @@ public final class GardenTracker {
 	}
 
 	private void coins(Source s, long coins) {
+		s = route(s);
 		if (!tracking() || !settings.on(s) || coins <= 0) return;
 		sessions.session().addCoins(s, coins);
 		Ledger t = sessions.totalOrNull();
@@ -303,6 +349,12 @@ public final class GardenTracker {
 	/** Sidebar (alle 10 Ticks). @param menuOpen Container-Menü offen */
 	public void onSidebar(SidebarParser.Info info, boolean menuOpen, long now) {
 		inGarden = info.inGarden();
+		lastNow = now;
+		plot = inGarden ? info.plot() : null;
+		inGreenhouse = inGarden && settings.greenhousePlot(info.plot());
+		ghSamples.addLast(new long[]{now, inGreenhouse ? 1 : 0});
+		flow.greenhouse = inGreenhouse;
+		while (!ghSamples.isEmpty() && ghSamples.peekFirst()[0] < now - 180_000) ghSamples.pollFirst();
 		if (inGarden) lastInGardenAt = now;
 		purse.setMenuOpen(menuOpen, now);
 		long gain = purse.observe(info.purse(), now);
@@ -379,7 +431,16 @@ public final class GardenTracker {
 			sackMessages++;
 			cropBuffer.removeIf(c -> c.at() <= now); // diese Crops stehen in der Sack-Meldung
 		}
-		flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, windowMs, now);
+		lastNow = now;
+		routeWindowMs = windowMs;
+		double share = greenhouseShare(now - windowMs, now);
+		flow.greenhouse = Double.isNaN(share) ? inGreenhouse : share >= 0.5;
+		try {
+			flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, windowMs, now);
+		} finally {
+			routeWindowMs = -1;
+			flow.greenhouse = inGreenhouse;
+		}
 	}
 
 	/** Eigenes Inventar nach Anzeigenamen (für Sack-Items, die ins Inventar gehen). */

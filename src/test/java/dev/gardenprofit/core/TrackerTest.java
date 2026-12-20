@@ -890,4 +890,31 @@ class TrackerTest {
 		assertEquals(0, amount(Source.PESTS, "Ashwreath"));
 		assertTrue(PanelLines.build(t, false, null).stream().anyMatch(l -> l.contains("Greenhouse")));
 	}
+
+	@Test
+	void greenhousePlotRoutesFarmingAndPests() {
+		settings.greenhousePlotCount = 1;
+		settings.greenhousePlots = new java.util.ArrayList<>(List.of("4"));
+		prices.put("Wild Rose", 2).put("Fermento", 240_000);
+		// im Greenhouse-Plot 4: Ernte + Rare Drop → Greenhouse
+		for (int i = 0; i < 60; i++) t.onSidebar(new dev.gardenprofit.core.parse.SidebarParser.Info(-1, true, "4", -1), false, now + i * 500L);
+		long at = now + 30_000;
+		t.onSack(List.of(ch("Wild Rose", 288, "Agronomy Sack")), 28_000, at);
+		t.onChat("RARE DROP! Fermento (+150)", at);
+		assertEquals(288, amount(Source.GREENHOUSE, "WILD_ROSE"));
+		assertEquals(0, amount(Source.FARMING, "WILD_ROSE"));
+		assertEquals(1, amount(Source.GREENHOUSE, "Fermento"));
+		// Mutation aus unbekanntem Sack und direkt ins Inventar → Greenhouse
+		t.onSack(List.of(ch("Ashwreath", 3, "Some Unknown Sack")), 28_000, at);
+		assertEquals(3, amount(Source.GREENHOUSE, "Ashwreath"));
+		t.onGardenInventory(Map.of(), false, null, at);
+		t.onGardenInventory(Map.of("Jerryflower", 2L), false, null, at + 500);
+		t.tick(at + 40_000);
+		assertEquals(2, amount(Source.GREENHOUSE, "Jerryflower"));
+		// draußen in Plot 3 → Farming
+		for (int i = 0; i < 60; i++) t.onSidebar(new dev.gardenprofit.core.parse.SidebarParser.Info(-1, true, "3", -1), false, at + 1_000 + i * 500L);
+		t.onSack(List.of(ch("Wild Rose", 100, "Agronomy Sack")), 28_000, at + 31_000);
+		assertEquals(100, amount(Source.FARMING, "WILD_ROSE"));
+		assertEquals(288, amount(Source.GREENHOUSE, "WILD_ROSE"));
+	}
 }

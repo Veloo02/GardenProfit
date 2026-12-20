@@ -37,6 +37,21 @@ public class Settings {
 	public boolean rowsShowTotal = false;
 	/** E10 */
 	public boolean onlyInGarden = true;
+	/** Greenhouse: Anzahl Plots (1–3) und ihre Namen wie in der Sidebar „Plot - 4“ (/gp greenhouse, Nutzerwunsch 20.12.) */
+	public int greenhousePlotCount = 1;
+	public List<String> greenhousePlots = new java.util.ArrayList<>();
+
+	/** Ist dieser Sidebar-Plot ein Greenhouse-Plot? */
+	public boolean greenhousePlot(String plot) {
+		if (plot == null || greenhousePlots == null) return false;
+		String p = plot.strip();
+		for (int i = 0; i < Math.min(greenhousePlotCount, greenhousePlots.size()); i++) {
+			String g = greenhousePlots.get(i);
+			if (g != null && !g.isBlank() && g.strip().equalsIgnoreCase(p)) return true;
+		}
+		return false;
+	}
+
 	/** E11 */
 	public List<ConsumableWatcher.Tracked> consumables = ConsumableWatcher.defaults();
 
@@ -58,6 +73,8 @@ public class Settings {
 		}
 		if (sources == null) sources = new EnumMap<>(Source.class);
 		if (consumables == null) consumables = ConsumableWatcher.defaults();
+		if (greenhousePlots == null) greenhousePlots = new java.util.ArrayList<>();
+		greenhousePlotCount = Math.max(1, Math.min(3, greenhousePlotCount));
 		consumables = new ArrayList<>(consumables);
 		consumables.removeIf(t -> t == null || t.id == null || t.id.isBlank());
 		afkSeconds = Math.max(10, afkSeconds);
