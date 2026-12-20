@@ -104,10 +104,26 @@ class TrackerTest {
 		prices.put("PLANT_MATTER", 1_000).put("COMPOST", 800);
 		t.onChat("SPRAYONATOR! You sprayed Plot - 7 with 3 Plant Matter!", now);
 		t.onChat("SPRAYONATOR! You sprayed Plot - 6 with Compost!", now);
-		assertEquals(2, session().count(Source.SPRAYS));
+		assertEquals(4, session().count(Source.SPRAYS)); // 3 + 1 verbrauchte Köder
 		prices.put("PLANT_MATTER", 99_999);
 		assertEquals(3_800, session().value(Source.SPRAYS, t.valuer()), 1e-9);
 		assertEquals(-3_800, session().profit(t.valuer(), settings::on), 1e-9);
+	}
+
+	@Test
+	void realDumpSprayLine() {
+		prices.put("PLANT_MATTER", 1_600);
+		t.onChat("SPRAYONATOR! You sprayed Plot - 11 with 5 Plant Matter!", now);
+		t.onChat("SPRAYONATOR! This will expire in 60m!", now);
+		assertEquals(5, session().count(Source.SPRAYS));
+		assertEquals(8_000, session().value(Source.SPRAYS, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void wheatValuedViaEnchantedWheat() {
+		// Dump 20.12.: Wheat stand mit 48 Coins im Breakdown (Hay Bale / 1296)
+		prices.put("WHEAT", 0.4).put("ENCHANTED_WHEAT", 392).put("ENCHANTED_HAY_BALE", 62_000);
+		assertEquals(2.45, t.valuer().income("WHEAT"), 1e-9);
 	}
 
 	// ---------------------------------------------------------------- Farming

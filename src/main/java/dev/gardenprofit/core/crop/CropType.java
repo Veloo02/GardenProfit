@@ -8,7 +8,8 @@ import java.util.Map;
  * Enchanted-IDs von Sunflower/Moonflower/Wild Rose ❓ (fehlt die ID am Bazaar, zählt einfach die Basis-Crop).
  */
 public enum CropType {
-	WHEAT("Wheat", "WHEAT", "ENCHANTED_HAY_BALE", 1296, "THEORETICAL_HOE_WHEAT"),
+	// Enchanted Wheat = 160 Wheat (Hay Bale als Bezug war falsch: Wheat wurde mit ~48 statt ~2,5 Coins bewertet, Dump 20.12.)
+	WHEAT("Wheat", "WHEAT", "ENCHANTED_WHEAT", 160, "THEORETICAL_HOE_WHEAT"),
 	SEEDS("Seeds", "SEEDS", "ENCHANTED_SEEDS", 160),
 	CARROT("Carrot", "CARROT_ITEM", "ENCHANTED_CARROT", 160, "THEORETICAL_HOE_CARROT"),
 	POTATO("Potato", "POTATO_ITEM", "ENCHANTED_POTATO", 160, "THEORETICAL_HOE_POTATO"),

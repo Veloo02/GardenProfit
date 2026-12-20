@@ -56,7 +56,8 @@ public final class ItemFlow {
 	static final Map<String, Source> ALWAYS = Map.of(
 			"overclocker 3000", Source.PESTS,
 			"tool exp capsule", Source.FARMING,
-			"rarefinder chip", Source.FARMING);
+			"rarefinder chip", Source.FARMING,
+			"bookworm's favorite book", Source.PESTS);
 
 	private final Booker booker;
 	private long lastMenuAt = Long.MIN_VALUE / 4;

@@ -213,7 +213,7 @@ public final class GardenTracker {
 		Optional<ItemAmount> spray = SprayParser.parse(clean);
 		if (spray.isPresent()) {
 			cost(Source.SPRAYS, spray.get().item(), spray.get().amount(), Double.NaN);
-			count(Source.SPRAYS, 1);
+			count(Source.SPRAYS, spray.get().amount()); // Nutzer: Anzahl verbrauchter Köder zählen, nicht Sprühvorgänge
 			activity(now);
 			return;
 		}
