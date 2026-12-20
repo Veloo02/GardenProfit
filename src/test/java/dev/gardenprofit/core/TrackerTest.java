@@ -521,6 +521,7 @@ class TrackerTest {
 		prices.put("Mantid Claw", 59_000).put("Locust Larva", 27_000);
 		assertEquals(75_000, t.valuer().income("Mantid Claw"), 1e-9);
 		assertEquals(0, t.valuer().income("Locust Larva"), 1e-9);
+		assertEquals(50_000, t.valuer().income("Squeaky Toy"), 1e-9);
 	}
 
 	@Test
