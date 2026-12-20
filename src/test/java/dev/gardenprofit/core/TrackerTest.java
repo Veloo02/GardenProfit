@@ -187,6 +187,14 @@ class TrackerTest {
 	}
 
 	@Test
+	void instantSellZeroCountsZero() {
+		t.settings().priceSource = dev.gardenprofit.core.price.PriceMode.INSTANT_SELL;
+		t.applySettings();
+		prices.quotes.put("ENCHANTMENT_TURBO_WHEAT_1", new Quote(9_000, 0, 9_000, Double.NaN, Double.NaN));
+		assertEquals(0, t.valuer().income("ENCHANTMENT_TURBO_WHEAT_1"), 1e-9);
+	}
+
+	@Test
 	void sprayItemsIgnoredByDefault() {
 		prices.put("Plant Matter", 3_900).put("Jelly", 600);
 		assertEquals(0, t.valuer().income("Plant Matter"), 1e-9);
@@ -536,7 +544,7 @@ class TrackerTest {
 
 	@Test
 	void contestRewardsAndMedals() {
-		prices.put("Jacob's Ticket", 1_000).put("JACOBS_TICKET", 1_000);
+		prices.put("Jacob's Ticket", 1_000).put("JACOBS_TICKET", 1_000).put(Valuer.MEDAL_ITEM, 50_000);
 		for (String l : new String[]{"FARMING CONTEST REWARDS CLAIMED", "» Sunflower Contest on Autumn 31st, Year 472", "REWARDS",
 				"Jacob's Ticket x271", "Carnival Ticket x21", "1x Turbo-Cacti I Book", "+8 gold medals", "+2,293 Bits", "Overclocker 3000 x4"}) {
 			t.onChat(l, now);
@@ -547,7 +555,8 @@ class TrackerTest {
 		assertEquals(271_000 + 4 * 250_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
 		settings.countMedals = true;
 		t.applySettings();
-		assertEquals(271_000 + 4 * 250_000 + 8 * 16 * 1_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+		assertEquals(271_000 + 4 * 250_000 + 8 * 50_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+		assertEquals(50_000 / 8.0, t.valuer().income(Valuer.MEDAL_BRONZE), 1e-9); // 2 Bronze = 1 Silber, 4 Silber = 1 Gold
 	}
 
 	// ---------------------------------------------------------------- Consumables

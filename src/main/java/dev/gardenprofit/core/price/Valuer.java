@@ -10,6 +10,8 @@ public final class Valuer {
 	public static final String BRASS = "SKYBLOCK_COPPER";
 	public static final String GREEN_THUMB = "ENCHANTMENT_GREEN_THUMB_1";
 	public static final String TICKET = "JACOBS_TICKET";
+	/** Anita: 1 Gold-Medaille = 1 Mecha Mind Chip (Nutzer 20.12.), Preis vom Bazaar. */
+	public static final String MEDAL_ITEM = "Mecha Mind Chip";
 	public static final String MEDAL_GOLD = "MEDAL_GOLD", MEDAL_SILVER = "MEDAL_SILVER", MEDAL_BRONZE = "MEDAL_BRONZE";
 	/** Brass für Green Thumb I im SkyMart. */
 	public static final double GREEN_THUMB_BRASS = 1500;
@@ -85,9 +87,11 @@ public final class Valuer {
 			}
 			case MEDAL_GOLD, MEDAL_SILVER, MEDAL_BRONZE -> {
 				if (!countMedals) return 0;
-				double t = PricePick.income(source.quote(TICKET), mode);
-				if (Double.isNaN(t)) return Double.NaN;
-				return t * medalTickets(key);
+				// Medaillen → Gold-Medaillen → Mecha Mind Chips (statt Tickets, Nutzer 20.12.)
+				Quote cq = source.quote(MEDAL_ITEM);
+				double chip = afterTax(cq, PricePick.income(cq, mode));
+				if (Double.isNaN(chip)) return Double.NaN;
+				return chip * goldMedals(key);
 			}
 			default -> {
 			}
@@ -135,12 +139,12 @@ public final class Valuer {
 		};
 	}
 
-	/** Ticket-Gegenwert einer Medaille (Wiki: 16/4/2, ❓ im Anita-Menü prüfen). */
-	public static int medalTickets(String medalKey) {
+	/** Gold-Gegenwert einer Medaille (Nutzer 20.12.: 2 Bronze = 1 Silber, 4 Silber = 1 Gold). */
+	public static double goldMedals(String medalKey) {
 		return switch (medalKey) {
-			case MEDAL_GOLD -> 16;
-			case MEDAL_SILVER -> 4;
-			case MEDAL_BRONZE -> 2;
+			case MEDAL_GOLD -> 1;
+			case MEDAL_SILVER -> 0.25;
+			case MEDAL_BRONZE -> 0.125;
 			default -> 0;
 		};
 	}

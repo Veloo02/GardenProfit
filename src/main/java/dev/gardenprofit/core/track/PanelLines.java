@@ -55,7 +55,8 @@ public final class PanelLines {
 					if (src != null) src.add(s);
 				}
 			} else if (n > 0) {
-				out.add("§a" + s.label + ": §a" + n + " §7(§c-" + Fmt.shortNumber(val) + "§7)");
+				// Anzahl links, Kosten rechtsbündig (wie Pests/Visitors)
+				out.add("§a" + s.label + " §8(" + n + ")§7: §c-" + Fmt.shortNumber(val));
 				if (src != null) src.add(s);
 			}
 		}

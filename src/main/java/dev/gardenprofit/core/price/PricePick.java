@@ -11,6 +11,8 @@ public final class PricePick {
 
 	public static double income(Quote q, PriceMode mode) {
 		if (q == null) return Double.NaN;
+		// Instant Sell gewählt und am Bazaar keine Kauforder (0) → zählt 0, nicht Sell Offer (Nutzer 20.12., z. B. Turbo-Wheat-Buch)
+		if (mode == PriceMode.INSTANT_SELL && q.instantSell() == 0) return 0;
 		double first = switch (mode) {
 			case SELL_OFFER -> q.sellOffer();
 			case INSTANT_SELL -> q.instantSell();
