@@ -51,7 +51,7 @@ public class SettingsScreen extends Screen {
 		int w = Math.min(170, (width - 24) / 2), gap = 8;
 		int left = width / 2 - w - gap / 2, right = width / 2 + gap / 2;
 		int top = 24, bottom = height - 2 * 22 - 6;
-		int row = Math.max(14, Math.min(22, (bottom - top) / 9));
+		int row = Math.max(14, Math.min(22, (bottom - top) / 10));
 		bh = row - 2;
 		int y = top;
 		button(left, y, w, "Tracker: " + onOff(c.enabled), k -> k.enabled = !k.enabled);
@@ -59,6 +59,7 @@ public class SettingsScreen extends Screen {
 		button(left, y += row, w, "Deduct costs: " + onOff(c.deductCosts), k -> k.deductCosts = !k.deductCosts);
 		button(left, y += row, w, "Brass value: §e" + c.brassMode.label, k -> k.brassMode = k.brassMode.next());
 		button(left, y += row, w, "Count medals: " + onOff(c.countMedals), k -> k.countMedals = !k.countMedals);
+		button(left, y += row, w, "Spray items: " + (c.ignoreSprayItems ? "§cIgnored" : "§aCounted"), k -> k.ignoreSprayItems = !k.ignoreSprayItems);
 		button(left, y += row, w, "AFK pause after: §e" + c.afkSeconds + "s", k -> k.afkSeconds = next(AFK, k.afkSeconds));
 		button(left, y += row, w, "New session after: §e" + (c.newSessionMinutes == 0 ? "never" : c.newSessionMinutes + " min"),
 				k -> k.newSessionMinutes = next(NEW_SESSION, k.newSessionMinutes));

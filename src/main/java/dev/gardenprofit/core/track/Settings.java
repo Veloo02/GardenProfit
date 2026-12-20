@@ -25,6 +25,8 @@ public class Settings {
 	public int settingsVersion = 0;
 	/** E6 */
 	public boolean countMedals = false;
+	/** E13: Spray-Köder (Plant Matter, Compost, Jelly …) beim Profit ignorieren */
+	public boolean ignoreSprayItems = true;
 	/** E7 */
 	public int afkSeconds = 60;
 	/** E8 (0 = nie automatisch) */

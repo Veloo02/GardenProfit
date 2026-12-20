@@ -148,6 +148,16 @@ class TrackerTest {
 	void fixedValuesSlugAndQuickdraw() {
 		assertEquals(250_000, t.valuer().income("Slug"), 1e-9);
 		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);
+		assertEquals(100_000, t.valuer().income("Tool Exp Capsule"), 1e-9);
+	}
+
+	@Test
+	void sprayItemsIgnoredByDefault() {
+		prices.put("Plant Matter", 3_900).put("Jelly", 600);
+		assertEquals(0, t.valuer().income("Plant Matter"), 1e-9);
+		t.settings().ignoreSprayItems = false;
+		t.applySettings();
+		assertEquals(3_900, t.valuer().income("Plant Matter"), 1e-9);
 	}
 
 	@Test

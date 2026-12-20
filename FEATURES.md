@@ -39,6 +39,7 @@ Prio: **M** = Muss (Meilenstein 1), **S** = Soll (Meilenstein 2), **K** = Kann (
 | E10 | Only in Garden | an |
 | E11 | Tracked consumables (Liste: Item-ID + optional Effektname, + / −) | siehe Q K2 |
 | E12 | Knöpfe: Edit position · Reset session · Reset total (mit Bestätigung) | – |
+| E13 | Spray items: Ignored/Counted – Sprayonator-Köder (Plant Matter, Compost, Jelly, Honey Jar, Dung, Tasty Cheese) zählen 0 beim Profit (Standard: Ignored, seit 0.2.12) | Ignored |
 
 Menü öffnen: `/gardenprofit` (Alias `/gp`) und eine Taste (Standard: keine Belegung, damit nichts mit BlazeUtils' **I** kollidiert).
 

@@ -18,6 +18,7 @@ public final class Valuer {
 	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
 	static final java.util.Map<String, Double> FIXED = java.util.Map.of(
 			"quickdraw chip", 25_000.0, "quickdraw_garden_chip", 25_000.0,
+			"tool exp capsule", 100_000.0, "tool_exp_capsule", 100_000.0,
 			"slug", 250_000.0); // Slug-Pet droppt nur noch Common
 
 
@@ -26,6 +27,12 @@ public final class Valuer {
 	public BrassMode brassMode = BrassMode.AUTO;
 	public double brassCustom = 0;
 	public boolean countMedals = false;
+	/** E13: Spray-Köder (Pest-Drops) beim Profit ignorieren (Nutzerwunsch 20.12.). */
+	public boolean ignoreSprayItems = true;
+	/** Köder für den Sprayonator, droppen auch von Pests. */
+	public static final java.util.Set<String> SPRAY_ITEMS = java.util.Set.of(
+			"compost", "honey jar", "dung", "plant matter", "tasty cheese", "jelly",
+			"COMPOST", "HONEY_JAR", "DUNG", "PLANT_MATTER", "CHEESE_FUEL", "JELLY");
 
 	public Valuer(PriceSource source) {
 		this.source = source;
@@ -75,6 +82,7 @@ public final class Valuer {
 			default -> {
 			}
 		}
+		if (ignoreSprayItems && (SPRAY_ITEMS.contains(key) || SPRAY_ITEMS.contains(key.toLowerCase(java.util.Locale.ROOT)))) return 0;
 		if (isVinyl(key)) return VINYL_NPC;
 		Double fixed = FIXED.get(key.toLowerCase(java.util.Locale.ROOT));
 		if (fixed != null) return fixed;
