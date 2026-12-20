@@ -20,8 +20,8 @@ Mockup: `mockup-hud.png`.
 | Consumables | `§aConsumables: §a<N> §7(§c-<Kosten>§7)` | N > 0 |
 | Visitor items | `§aVisitor items: §a<N> §7(§c-<Kosten>§7)` | N > 0 |
 | Composter input | `§aComposter input: §7(§c-<Kosten>§7)` | Kosten > 0 |
-| Session | `§eSession Profit: §6<Zahl mit Tausenderpunkten> coins` | immer |
 | Pro Stunde | `§eProfit Per Hour: §6<Zahl> coins` („–“ unter 60 s aktiver Zeit) | immer |
+| Session | `§eSession Profit: §6<Zahl mit Tausenderpunkten> coins` | immer |
 | Gesamt | `§eTotal Profit: §6<Zahl> coins` | immer |
 
 - Werte in den Quellenzeilen kurz (`12.4M`, `820k`, `4.8k`), die drei Summenzeilen ausgeschrieben mit Tausendertrennern – wie im Vorbild. BlazeUtils `core/text/Numbers` + `Fmt` übernehmen.

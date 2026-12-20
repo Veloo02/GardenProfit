@@ -67,9 +67,9 @@ public final class ProfitPanel {
 			w = Math.max(w, lv[1] == null ? font.width(lv[0]) : font.width(lv[0]) + GAP + font.width(lv[1]));
 		}
 		int lineH = font.lineHeight + 1;
-		// Haarlinie über „Session Profit“ wie unter dem Titel (Nutzerwunsch 20.12.)
+		// Haarlinie über dem Summenblock („Profit Per Hour“ steht zuerst) wie unter dem Titel (Nutzerwunsch 20.12.)
 		int sep = -1;
-		for (int i = 1; i < lines.size(); i++) if (lines.get(i).startsWith("§eSession Profit")) sep = i;
+		for (int i = 1; i < lines.size(); i++) if (lines.get(i).startsWith("§eProfit Per Hour")) sep = i;
 		int h = lineH + 4 + (lines.size() - 1) * lineH + (sep > 1 ? 4 : 0);
 		Minecraft mc = Minecraft.getInstance();
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();

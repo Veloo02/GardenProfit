@@ -61,8 +61,9 @@ public final class PanelLines {
 		double profit = session.profit(v, st::on) + pending;
 		double perHour = session.activeMs < 60_000 ? Double.NaN : profit / (session.activeMs / 3_600_000.0);
 		// gleich gerundet wie die Quellenzeilen (Nutzerwunsch 20.12.)
-		out.add("§eSession Profit: §6" + Fmt.shortNumber(profit));
+		// Per Hour vor Session (Nutzerwunsch 20.12.)
 		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.shortNumber(perHour)));
+		out.add("§eSession Profit: §6" + Fmt.shortNumber(profit));
 		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.shortNumber(total.profit(v, st::on) + pending));
 		return out;
 	}

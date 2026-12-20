@@ -864,4 +864,11 @@ class TrackerTest {
 		t.setStopped(false);
 		assertFalse(t.stopped());
 	}
+
+	@Test
+	void bookIdsGetReadableNames() {
+		assertEquals("Turbo-Wheat I", t.valuer().displayName("ENCHANTMENT_TURBO_WHEAT_1"));
+		assertEquals("Turbo-Mushrooms I", t.valuer().displayName("ENCHANTMENT_TURBO_MUSHROOMS_1"));
+		assertEquals("Pesterminator I", t.valuer().displayName("ENCHANTMENT_PESTERMINATOR_1"));
+	}
 }

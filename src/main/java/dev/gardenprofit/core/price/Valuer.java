@@ -10,8 +10,8 @@ public final class Valuer {
 	public static final String BRASS = "SKYBLOCK_COPPER";
 	public static final String GREEN_THUMB = "ENCHANTMENT_GREEN_THUMB_1";
 	public static final String TICKET = "JACOBS_TICKET";
-	/** Anita: 1 Gold-Medaille = 1 Mecha Mind Chip (Nutzer 20.12.), Preis vom Bazaar. */
-	public static final String MEDAL_ITEM = "Mecha Mind Chip";
+	/** Anita: 1 Gold-Medaille = 1 Mechamind Chip (Nutzer 20.12.), Preis vom Bazaar (ID laut NEU-REPO). */
+	public static final String MEDAL_ITEM = "MECHAMIND_GARDEN_CHIP";
 	public static final String MEDAL_GOLD = "MEDAL_GOLD", MEDAL_SILVER = "MEDAL_SILVER", MEDAL_BRONZE = "MEDAL_BRONZE";
 	/** Brass für Green Thumb I im SkyMart. */
 	public static final double GREEN_THUMB_BRASS = 1500;
@@ -116,8 +116,31 @@ public final class Valuer {
 			case MEDAL_GOLD -> "Gold medal";
 			case MEDAL_SILVER -> "Silver medal";
 			case MEDAL_BRONZE -> "Bronze medal";
-			default -> source.displayName(key);
+			default -> {
+				String n = source.displayName(key);
+				yield n.equals(key) && key.startsWith("ENCHANTMENT_") ? bookDisplay(key) : n;
+			}
 		};
+	}
+
+	/** „ENCHANTMENT_TURBO_WHEAT_1“ → „Turbo-Wheat I“, wenn die Preisliste keinen Namen kennt. */
+	static String bookDisplay(String id) {
+		String[] p = id.substring("ENCHANTMENT_".length()).split("_");
+		StringBuilder sb = new StringBuilder();
+		int last = p.length - 1;
+		boolean level = last > 0 && p[last].matches("\\d+");
+		for (int i = 0; i < (level ? last : p.length); i++) {
+			String w = p[i].toLowerCase(java.util.Locale.ROOT);
+			if (w.isEmpty()) continue;
+			if (sb.length() > 0) sb.append(sb.toString().endsWith("Turbo") ? "-" : " ");
+			sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+		}
+		if (level) {
+			String[] roman = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+			int n = Integer.parseInt(p[last]);
+			sb.append(' ').append(n < roman.length ? roman[n] : p[last]);
+		}
+		return sb.toString();
 	}
 
 	public boolean known(String key) {
