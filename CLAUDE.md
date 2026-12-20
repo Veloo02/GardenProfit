@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.12) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **78 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.2.13) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **79 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.13 (Nutzerwunsch):** Keine eigene Bountiful-Zeile mehr im Panel: Bountiful steckt im Farming-Wert, im Hover von Farming als Posten „Bountiful coins“. Ledger/Schalter unverändert (Quelle BOUNTIFUL bleibt intern).
 - **0.2.12 (Nutzerwunsch, Dump 0.2.11):** Neuer Schalter E13 „Spray items: Ignored/Counted“ (`Valuer.SPRAY_ITEMS`, Standard Ignored → Wert 0). Tool Exp Capsule fest 100k (NPC). Dump-Abgleich mit „Sell Sacks Now“ 3,99M: alle Mengen passen (Hay Bale 12, Ench. Wheat 1.661+613), Rest sind Preisart/Vinyls.
 - **0.2.11 (Nutzerwunsch):** Hover über eine Quellenzeile im Inventar-Panel zeigt die Top 10 Posten (`PanelLines.tooltip`, Zeilen-Quellen aus `PanelLines.build(t, sim, rows)`, Flächen in `ProfitPanel.ROWS`), eigener Tooltip links vom Inventar, notfalls kleiner. Kurzzahlen mit einer Nachkommastelle mehr (`Fmt.shortNumber`: 2.71M, 74.52k, 435.3k). Im Dev-Client angesehen.
 - **0.2.10 (Nutzer):** Slug-Pet droppt nur noch Common → fest 250k (`Valuer.FIXED` „slug“), Seltenheit-Erkennung aus 0.2.9 wieder entfernt.

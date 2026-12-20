@@ -145,6 +145,18 @@ class TrackerTest {
 	}
 
 	@Test
+	void bountifulInsideFarmingRow() {
+		prices.put("WHEAT", 2);
+		t.sessions().session().addIncome(Source.FARMING, "WHEAT", 1_000, t.valuer());
+		t.sessions().session().addCoins(Source.BOUNTIFUL, 50_000);
+		List<String> lines = PanelLines.build(t, false);
+		assertTrue(lines.stream().noneMatch(l -> Text.clean(l).startsWith("Bountiful")));
+		assertTrue(lines.stream().anyMatch(l -> Text.clean(l).equals("Farming: 52k")), lines.toString());
+		List<String> tip = PanelLines.tooltip(t, Source.FARMING, false, 10);
+		assertEquals("Bountiful coins: 50k", Text.clean(tip.get(1)));
+	}
+
+	@Test
 	void fixedValuesSlugAndQuickdraw() {
 		assertEquals(250_000, t.valuer().income("Slug"), 1e-9);
 		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);

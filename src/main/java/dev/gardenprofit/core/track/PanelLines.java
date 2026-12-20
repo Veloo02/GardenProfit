@@ -32,8 +32,12 @@ public final class PanelLines {
 		if (src != null) src.add(null);
 		double pending = simulating ? 0 : t.pendingFarming(); // vorläufig, bis die Sack-Meldung kommt
 		for (Source s : Source.values()) {
-			if (!st.on(s)) continue;
-			double val = rows.value(s, v) + (s == Source.FARMING ? pending : 0);
+			// Bountiful steckt in der Farming-Zeile (Nutzerwunsch 20.12.), Aufschlüsselung im Hover
+			if (s == Source.BOUNTIFUL) continue;
+			boolean bountiful = s == Source.FARMING && st.on(Source.BOUNTIFUL);
+			if (!st.on(s) && !bountiful) continue;
+			double val = (st.on(s) ? rows.value(s, v) : 0) + (s == Source.FARMING ? pending : 0)
+					+ (bountiful ? rows.value(Source.BOUNTIFUL, v) : 0);
 			long n = rows.count(s);
 			if (!s.cost) {
 				if (Math.round(val) == 0) continue;
@@ -75,7 +79,13 @@ public final class PanelLines {
 	public static List<String> tooltip(GardenTracker t, Source s, boolean simulating, int max) {
 		Valuer v = t.valuer();
 		Ledger l = t.settings().rowsShowTotal && !simulating ? t.sessions().total() : t.sessions().session();
-		List<Ledger.Line> items = l.breakdown(s, v);
+		List<Ledger.Line> items = new ArrayList<>(t.settings().on(s) ? l.breakdown(s, v) : List.of());
+		if (s == Source.FARMING && t.settings().on(Source.BOUNTIFUL)) {
+			// Bountiful-Coins als eigener Posten in der Farming-Liste
+			double b = l.value(Source.BOUNTIFUL, v);
+			if (Math.round(b) != 0) items.add(new Ledger.Line(Source.BOUNTIFUL, "Bountiful", 0, b, true));
+			items.sort(java.util.Comparator.comparingDouble((Ledger.Line x) -> -x.coins()));
+		}
 		List<String> out = new ArrayList<>();
 		out.add((s.cost ? "§c" : "§a") + s.label + " §8(" + (l == t.sessions().total() ? "total" : "session") + ")");
 		if (s == Source.FARMING && !simulating && t.pendingFarming() > 0)
@@ -84,6 +94,10 @@ public final class PanelLines {
 			Ledger.Line line = items.get(i);
 			if (line.item() == null) {
 				out.add("§7Coins: §6" + Fmt.shortNumber(line.coins()));
+				continue;
+			}
+			if (line.source() == Source.BOUNTIFUL) {
+				out.add("§7Bountiful coins: §6" + Fmt.shortNumber(line.coins()));
 				continue;
 			}
 			out.add("§7" + Fmt.grouped(line.amount()) + "x §f" + v.displayName(line.item()) + "§7: " + (s.cost ? "§c-" : "§6")
