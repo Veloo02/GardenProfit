@@ -64,7 +64,6 @@ public final class ItemFlow {
 			"chirping stereo", Source.PESTS);
 
 	private final Booker booker;
-	private long lastMenuAt = Long.MIN_VALUE / 4;
 	private final List<Pending> expected = new ArrayList<>();
 	/** Inventar-Zugänge in der Wartezeit (source = null). */
 	private final List<Pending> held = new ArrayList<>();
@@ -79,6 +78,61 @@ public final class ItemFlow {
 	private Map<String, Long> openBase;
 	private boolean menuWasOpen, sackMenu;
 	private long settleUntil;
+
+	/** Art eines Menüs: Composter und Crafting verbrauchen Items, alles andere (Bazaar, Visitor …) nicht. */
+	enum MenuKind { NONE, OTHER, CRAFT, COMPOSTER }
+
+	private record MenuSpan(MenuKind kind, long from, long to) {
+	}
+
+	/** Zuletzt offene Menüs (für die Sack-Meldung, die bis 30 s später kommt). */
+	private final java.util.ArrayDeque<MenuSpan> menus = new java.util.ArrayDeque<>();
+	private MenuKind openKind = MenuKind.NONE;
+	private String openTitle;
+	private long openedAt;
+
+	static MenuKind kind(String title) {
+		if (title == null) return MenuKind.OTHER;
+		if (Patterns.get("composterMenu").matcher(title).matches()) return MenuKind.COMPOSTER;
+		if (Patterns.get("craftMenu").matcher(title).matches()) return MenuKind.CRAFT;
+		return MenuKind.OTHER;
+	}
+
+	/** Wichtigstes Menü im Zeitraum [from, to]: Composter vor Crafting vor anderen. */
+	private MenuKind menuIn(long from, long to) {
+		MenuKind k = MenuKind.NONE;
+		List<MenuSpan> all = new ArrayList<>(menus);
+		if (menuWasOpen) all.add(new MenuSpan(openKind, openedAt, Long.MAX_VALUE));
+		for (MenuSpan m : all) {
+			if (m.to() < from || m.from() > to) continue;
+			if (m.kind().ordinal() > k.ordinal()) k = m.kind();
+		}
+		return k;
+	}
+
+	/** Composter-Verbrauch: Crops/Farm-Items sind Input (zum Verkaufswert), alles andere Fuel (Nutzer 20.12.). */
+	private void composterUse(String item, long amount) {
+		if (amount <= 0) return;
+		booker.book(CropType.isFarmItem(item) || CropType.isFarmItem(item.replaceFirst("^Box of ", "")) ? Source.COMPOSTER_INPUT
+				: Source.COMPOSTER_FUEL, bookKey(item), amount);
+	}
+
+	private long supercraftAt = Long.MIN_VALUE / 4;
+
+	/** „You Supercrafted …“: Zutaten kommen aus dem Sack, die nächste Minus-Zeile sind verbrauchte Zutaten. */
+	public void onSupercraft(long now) {
+		supercraftAt = now;
+	}
+
+	/** „Added … to the composter!“: Menü ist der Composter, egal wie es heißt. */
+	public void onComposter(long now) {
+		if (menuWasOpen) openKind = MenuKind.COMPOSTER;
+		else menus.addLast(new MenuSpan(MenuKind.COMPOSTER, now - 5_000, now));
+	}
+
+	static boolean isCompost(String item) {
+		return item != null && (item.equalsIgnoreCase("Compost") || item.equalsIgnoreCase("COMPOST"));
+	}
 
 	public ItemFlow(Booker booker) {
 		this.booker = booker;
@@ -140,7 +194,8 @@ public final class ItemFlow {
 	 */
 	public void onSack(List<Change> changes, boolean active, long windowMs, long now) {
 		// Menü im Zeitraum offen → Abgänge sind Umlagern/Visitor/Bazaar/Composter (eigene Regeln), kein Verlust
-		boolean menuInWindow = now - lastMenuAt <= windowMs + SETTLE_MS;
+		MenuKind menu = menuIn(now - windowMs - SETTLE_MS, now);
+		boolean menuInWindow = menu != MenuKind.NONE;
 		// Selbst-Pressen des Enchanted Agronomy Sack (+118 Enchanted Wheat ↔ -18,880 Wheat) immer verrechnen,
 		// auch wenn im Zeitraum ein Menü offen war (Dump 20.12.: sonst 55k Wheat zu viel)
 		Map<CropType, Long> compacted = new EnumMap<>(CropType.class);
@@ -164,12 +219,31 @@ public final class ItemFlow {
 					booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), -pressed);
 					loss += pressed;
 				}
-				if (loss < 0 && !menuInWindow) {
-					// Sack → Inventar (Dump 20.12.: 6 Vinyls herausgenommen, Panel zeigte kurz 300k weniger):
-					// schon im Inventar wartende Zugänge aufheben, Rest auf den Zugang warten lassen
-					loss += take(held, c.item(), -loss, now);
-					if (loss < 0) withdrawn.add(new Pending(defaultSource(c.item(), c.sack()), c.item(), -loss, now + TRANSFER_MS, true));
+				// Sack → Inventar (/gfs, „Moved … to your inventory“): wartende Inventar-Zugänge aufheben, egal welches Menü
+				if (loss < 0) loss += take(held, c.item(), -loss, now);
+				boolean crafted = supercraftAt >= now - windowMs - 5_000;
+				if (loss < 0 && crafted && CropType.isFarmItem(c.item())) {
+					// Supercraft aus dem Sack (Enchanted Seeds → Box of Seeds): Zutaten weg, Ergebnis zählt dafür (Nutzer 20.12.: sonst doppelt)
+					booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), loss);
+					continue;
 				}
+				if (loss < 0 && menu == MenuKind.COMPOSTER) {
+					composterUse(c.item(), -loss); // aus dem Sack in den Composter
+					continue;
+				}
+				if (loss < 0 && menu == MenuKind.CRAFT && CropType.isFarmItem(c.item())) {
+					// Super-Craft aus dem Sack (Seeds → Box of Seeds): Zutaten weg, Ergebnis zählt dafür (Nutzer 20.12.: sonst doppelt)
+					booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), loss);
+					continue;
+				}
+				if (loss < 0 && !menuInWindow) {
+					// Sack → Inventar (Dump 20.12.: 6 Vinyls herausgenommen): Rest auf den Inventar-Zugang warten lassen
+					withdrawn.add(new Pending(defaultSource(c.item(), c.sack()), c.item(), -loss, now + TRANSFER_MS, true));
+				}
+				continue;
+			}
+			if (menu == MenuKind.COMPOSTER && isCompost(c.item())) {
+				booker.book(Source.COMPOSTER, bookKey(c.item()), c.delta()); // abgeholtes Compost
 				continue;
 			}
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
@@ -182,29 +256,25 @@ public final class ItemFlow {
 	 * @param menuTitle Titel des Menüs (für Sack-Menü)
 	 */
 	public void onInventory(Map<String, Long> counts, boolean menuOpen, String menuTitle, long now) {
-		if (menuOpen) lastMenuAt = now;
 		if (base == null) {
 			base = counts;
-			return;
+			if (!menuOpen) return;
 		}
+		if (menuOpen && menuWasOpen && !java.util.Objects.equals(menuTitle, openTitle)) closeMenu(base, now); // Menü gewechselt
 		if (menuOpen) {
 			if (!menuWasOpen) {
 				menuWasOpen = true;
 				openBase = base;
+				openTitle = menuTitle;
+				openKind = kind(menuTitle);
+				openedAt = now;
 				sackMenu = menuTitle != null && Patterns.get("sackMenu").matcher(menuTitle).matches();
 			}
 			base = counts;
 			return;
 		}
 		if (menuWasOpen) {
-			menuWasOpen = false;
-			if (sackMenu && openBase != null) {
-				for (Map.Entry<String, Long> e : openBase.entrySet()) {
-					long out = e.getValue() - counts.getOrDefault(e.getKey(), 0L);
-					if (out > 0 && tracked(e.getKey())) transferred.add(new Pending(null, e.getKey(), out, now + TRANSFER_MS, false));
-				}
-			}
-			openBase = null;
+			closeMenu(counts, now);
 			settleUntil = now + SETTLE_MS;
 		}
 		if (now < settleUntil) {
@@ -224,6 +294,32 @@ public final class ItemFlow {
 			else transferred.add(new Pending(null, k, -d, now + TRANSFER_MS, false));
 		}
 		base = counts;
+	}
+
+	/** Menü zu (oder gewechselt): Inventar-Unterschied seit dem Öffnen je nach Menüart auswerten. */
+	private void closeMenu(Map<String, Long> counts, long now) {
+		menuWasOpen = false;
+		menus.addLast(new MenuSpan(openKind, openedAt, now));
+		while (menus.size() > 20 || (!menus.isEmpty() && menus.peekFirst().to() < now - 120_000)) menus.removeFirst();
+		if (openBase != null) {
+			Set<String> keys = new HashSet<>(openBase.keySet());
+			keys.addAll(counts.keySet());
+			for (String k : keys) {
+				long d = counts.getOrDefault(k, 0L) - openBase.getOrDefault(k, 0L);
+				if (d == 0) continue;
+				if (openKind == MenuKind.COMPOSTER) {
+					if (d < 0) composterUse(k, -d); // in den Composter gelegt
+					else if (isCompost(k)) booker.book(Source.COMPOSTER, bookKey(k), d); // Compost abgeholt
+				} else if (openKind == MenuKind.CRAFT && CropType.isFarmItem(k)) {
+					booker.book(defaultSource(k, null), bookKey(k), d); // Zutaten weg, Ergebnis dazu
+				} else if (sackMenu && d < 0 && tracked(k)) {
+					transferred.add(new Pending(null, k, -d, now + TRANSFER_MS, false));
+				}
+			}
+		}
+		openBase = null;
+		openTitle = null;
+		openKind = MenuKind.NONE;
 	}
 
 	/** Jeden Tick: zurückgehaltene Inventar-Zugänge zählen, abgelaufene Erwartungen aus dem Chat buchen. */
@@ -264,6 +360,7 @@ public final class ItemFlow {
 		held.clear();
 		transferred.clear();
 		withdrawn.clear();
+		menus.clear();
 		base = null;
 	}
 

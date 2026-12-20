@@ -46,6 +46,13 @@ public final class Patterns {
 		DEFAULTS.put("sackWindow", ".*\\(Last (?<s>\\d+)s\\.\\)\\s*");
 		// Menü, in dem man Items zwischen Inventar und Sack verschiebt
 		DEFAULTS.put("sackMenu", ".*Sacks?(?: \\(.*\\))?");
+		// Composter (G17) und Crafting (Box of Seeds aus Sack-Seeds): Abgänge zählen dort als Verbrauch
+		DEFAULTS.put("composterMenu", "Composter.*");
+		DEFAULTS.put("craftMenu", "Craft Item|Crafting.*|.*Recipe.*");
+		// Dump 20.12.: „You Supercrafted Box of Seeds x25!“ (Zutaten kommen aus dem Sack) und
+		// „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“
+		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?) x(?<n>[\\d,]+)!");
+		DEFAULTS.put("composterAdded", "Added (?<n>[\\d,]+) (?<what>organic matter|fuel) to the composter!");
 		// G13 Buff
 		DEFAULTS.put("buff", "BUFF! You (?:have gained|splashed yourself with) (?<effect>.+?)!(?: .*)?");
 		// G23 Kaufpreis

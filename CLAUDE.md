@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.24) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **84 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.2.25) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **87 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.25 (Nutzerwunsch, Dump 0.2.21): Composter (T10).** Composter-Menü per Titel oder Chat „Added … organic matter/fuel to the composter!“ (`ItemFlow.onComposter`). Eingefüllte Crops/Farm-Items = „Composter input“ (Verkaufswert), Rest = „Composter fuel (n)“ (Instant Buy), abgeholtes Compost = Quelle Composter (Spray-Filter nur noch für Pests, `Valuer.income(Source, key)`). Supercraft („You Supercrafted …“, `ItemFlow.onSupercraft`): Farm-Item-Minus der Sack-Meldung = verbrauchte Zutaten → vorher 50 Box of Seeds + 4.000 Enchanted Seeds doppelt. Sack-Minus hebt wartende Inventar-Zugänge jetzt immer auf (auch mit Menü). Biofuel fest 2,5k. Menütitel Composter/Crafting noch ungeprüft → Dump.
 - **0.2.24 (Nutzerwunsch):** Einnahmen-Zeilen (Farming, Pests, Visitors, Contests …) ganz grün, Ausgaben rot.
 - **0.2.23 (Nutzerwunsch):** Beady Eyes fest 25k (NPC, `Valuer.FIXED`).
 - **0.2.22 (Nutzerwunsch):** Haarlinie über „Session Profit“ (`ProfitPanel`, +4 px), Ausgaben-Zeilen (Sprays used, Consumables, Visitor items, Composter input) ganz rot. Im Dev-Client angesehen.

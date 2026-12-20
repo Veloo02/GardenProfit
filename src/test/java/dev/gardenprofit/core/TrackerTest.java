@@ -414,6 +414,57 @@ class TrackerTest {
 	}
 
 	@Test
+	void supercraftAndComposterLikeDump() {
+		// Dump 20.12.: Supercraft 25 Box of Seeds aus dem Sack, /gfs ins Inventar, in den Composter, Oil Barrels als Fuel
+		prices.put("Box of Seeds", 25_000).put("Enchanted Seeds", 150).put("Oil Barrel", 1_200);
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onChat("You Supercrafted Box of Seeds x25!", now);
+		t.onGardenInventory(Map.of("Box of Seeds", 25L), false, null, now + 5_400); // „Moved 25 Box of Seeds …“
+		// Bazaar: Oil Barrels kaufen
+		t.onGardenInventory(Map.of("Box of Seeds", 25L), true, "Bazaar ➜ Farming", now + 6_000);
+		t.onGardenInventory(Map.of("Box of Seeds", 25L, "Oil Barrel", 21L), true, "Bazaar ➜ Farming", now + 6_500);
+		t.onGardenInventory(Map.of("Box of Seeds", 25L, "Oil Barrel", 21L), false, null, now + 7_000);
+		// Composter (Titel unbekannt → Chatzeile entscheidet)
+		t.onGardenInventory(Map.of("Box of Seeds", 25L, "Oil Barrel", 21L), true, "Something", now + 8_500);
+		t.onGardenInventory(Map.of("Oil Barrel", 21L), true, "Something", now + 9_000);
+		t.onChat("Added 640,000 organic matter to the composter!", now + 9_000);
+		t.onGardenInventory(Map.of(), true, "Something", now + 9_500);
+		t.onChat("Added 210,000 fuel to the composter!", now + 9_500);
+		t.onGardenInventory(Map.of(), false, null, now + 10_000);
+		t.onSack(List.of(ch("Box of Seeds", 25, "Enchanted Agronomy Sack"), ch("Box of Seeds", -25, "Enchanted Agronomy Sack"),
+				ch("Enchanted Seeds", -4_000, "Enchanted Agronomy Sack")), 10_000, now + 11_000);
+		t.tick(now + 200_000);
+		assertEquals(25, amount(Source.FARMING, "Box of Seeds")); // einmal, nicht doppelt
+		assertEquals(-4_000, amount(Source.FARMING, "Enchanted Seeds")); // Zutaten weg
+		assertEquals(25, amount(Source.COMPOSTER_INPUT, "Box of Seeds"));
+		assertEquals(21, amount(Source.COMPOSTER_FUEL, "Oil Barrel"));
+		assertEquals(21, session().count(Source.COMPOSTER_FUEL));
+		// Farming 25×25k − 4000×150 = 25k; Kosten (positiv): Input 625k, Fuel 25,2k
+		assertEquals(25 * 25_000 - 4_000 * 150, session().value(Source.FARMING, t.valuer()), 1e-6);
+		assertEquals(625_000, session().value(Source.COMPOSTER_INPUT, t.valuer()), 1e-6);
+		assertEquals(21 * 1_200, session().value(Source.COMPOSTER_FUEL, t.valuer()), 1e-6);
+	}
+
+	@Test
+	void composterCompostCountsDespiteSprayFilter() {
+		prices.put("Compost", 5_000);
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of(), true, "Composter", now + 1_000);
+		t.onSack(List.of(ch("Compost", 3, "Garden Sack")), 5_000, now + 2_000);
+		t.onGardenInventory(Map.of(), false, null, now + 3_000);
+		assertEquals(3, amount(Source.COMPOSTER, "Compost"));
+		assertEquals(15_000, session().value(Source.COMPOSTER, t.valuer()), 1e-6);
+		// Compost als Pest-Drop bleibt beim Spray-Filter 0
+		t.onChat("You received 1x Compost for killing a Mite!", now + 200_000);
+		assertEquals(0, session().value(Source.PESTS, t.valuer()), 1e-6);
+	}
+
+	@Test
+	void biofuelFixed2500() {
+		assertEquals(2_500, t.valuer().income("Biofuel"), 1e-9);
+	}
+
+	@Test
 	void sackToInventoryIsNoLoss() {
 		prices.put("Slow and Groovy Vinyl", 1);
 		t.onSack(List.of(ch("Slow and Groovy Vinyl", 0, "Vinyl Sack")), 5_000, now); // Sack-Item gelernt (wie aus sackitems.json)

@@ -49,7 +49,7 @@ public final class Ledger {
 		if (amount == 0 || s.cost) return;
 		String k = key(s, item);
 		amounts.merge(k, amount, Long::sum);
-		if (!live || item == null) frozen.merge(k, amount * (item == null ? 1 : v.income(item)), Double::sum);
+		if (!live || item == null) frozen.merge(k, amount * (item == null ? 1 : v.income(s, item)), Double::sum);
 	}
 
 	/** Coins 1:1 (Bountiful, Pest-Coins). */
@@ -124,7 +124,7 @@ public final class Ledger {
 			String item = e.getKey().substring(prefix.length());
 			Double f = frozen.get(e.getKey());
 			boolean useFrozen = f != null && (!live || s.cost || item.isEmpty());
-			double coins = useFrozen ? f : e.getValue() * v.income(item);
+			double coins = useFrozen ? f : e.getValue() * v.income(s, item);
 			boolean known = item.isEmpty() || coins != 0 || v.known(item);
 			out.add(new Line(s, item.isEmpty() ? null : item, e.getValue(), coins, known));
 		}

@@ -113,7 +113,9 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 ## Q8 Composter (Nutzer nutzt ihn kaum → zuletzt)
 - **Einnahmen:** Im Menü „Composter“ zeigt ein Item `Compost Available: 62` (G17). Fällt die Zahl auf 0, nachdem man abgeholt hat → +62 Compost (`COMPOST`, Bazaar).
 - **Kosten:** Organic Matter und Fuel, die man einfüllt: Items, die bei offenem Composter-Menü aus Inventar/Sacks verschwinden (Inventar-Differenz + Sack-Meldung „Removed …“).
-- Wenn das zu fummelig wird: nur Einnahmen zählen und in der Doku sagen „Composter-Input nicht abgezogen“.
+- **Umgesetzt 0.2.25 (Nutzerwunsch, Dump 20.12.):** Composter-Menü = Titel `Composter…` **oder** Chatzeile „Added 640,000 organic matter / 210,000 fuel to the composter!“ (setzt das offene Menü auf Composter). Abgänge im Menü: Crops/Farm-Items/„Box of …“ → **Composter input** (zum Verkaufswert, war vorher Profit), alles andere → **Composter fuel** (Instant Buy, Zähler = Stück, z. B. Oil Barrel). Compost-Zugang im Sack/Inventar bei Composter-Menü → Quelle Composter; der Spray-Filter gilt nur für Pest-Drops.
+- **Supercraft** („You Supercrafted Box of Seeds x25!“): Minus-Zeilen von Farm-Items in der nächsten Sack-Meldung sind verbrauchte Zutaten → Minus bei Farming (vorher doppelt: Zutaten + Ergebnis). Crafting im Menü `Craft Item`/`…Recipe…`: Inventar-Differenz der Farm-Items wird gebucht.
+- Biofuel (Visitor-Belohnung) fest 2.500 (NPC), BIN zeigte 220k.
 
 ## K1 Sprays
 - `SPRAYONATOR! You sprayed Plot - 7 with 3 Plant Matter!` (G4, ohne Zahl = 1). Köder → Item-ID: Compost `COMPOST`, Plant Matter `PLANT_MATTER`, Dung `DUNG`, Honey Jar `HONEY_JAR`, Tasty Cheese **`CHEESE_FUEL`**, Jelly `JELLY`, Moondew `MOONDEW`.

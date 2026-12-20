@@ -33,6 +33,7 @@ public final class Valuer {
 			java.util.Map.entry("rarefinder_garden_chip", 1_000_000.0),
 			java.util.Map.entry("beady eyes", 25_000.0),
 			java.util.Map.entry("beady_eyes", 25_000.0),
+			java.util.Map.entry("biofuel", 2_500.0), // NPC, Visitor-Belohnung (Nutzer 20.12.: BIN 220k falsch)
 			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 
 
@@ -52,6 +53,24 @@ public final class Valuer {
 
 	public Valuer(PriceSource source) {
 		this.source = source;
+	}
+
+	/** Wert je Quelle: Spray-Filter gilt nur für Pest-Drops (Compost aus dem Composter zählt, Nutzer 20.12.). */
+	public double income(dev.gardenprofit.core.track.Source s, String key) {
+		if (s != dev.gardenprofit.core.track.Source.PESTS && key != null && ignoreSprayItems && isSprayItem(key)) {
+			boolean was = ignoreSprayItems;
+			ignoreSprayItems = false;
+			try {
+				return income(key);
+			} finally {
+				ignoreSprayItems = was;
+			}
+		}
+		return income(key);
+	}
+
+	static boolean isSprayItem(String key) {
+		return SPRAY_ITEMS.contains(key) || SPRAY_ITEMS.contains(key.toLowerCase(java.util.Locale.ROOT));
 	}
 
 	/** Wert eines Stücks als Einnahme (0 wenn unbekannt). */
@@ -100,7 +119,7 @@ public final class Valuer {
 			default -> {
 			}
 		}
-		if (ignoreSprayItems && (SPRAY_ITEMS.contains(key) || SPRAY_ITEMS.contains(key.toLowerCase(java.util.Locale.ROOT)))) return 0;
+		if (ignoreSprayItems && isSprayItem(key)) return 0;
 		if (isVinyl(key)) return VINYL_NPC;
 		Double fixed = FIXED.get(key.toLowerCase(java.util.Locale.ROOT));
 		if (fixed != null) return fixed;

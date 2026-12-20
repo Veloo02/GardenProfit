@@ -129,6 +129,12 @@ public final class GardenTracker {
 
 	/** Buchung aus {@link ItemFlow}: auch negativ (Item im Inventar verbraucht/weggeworfen). */
 	private void itemBooking(Source s, String item, long amount) {
+		if (s.cost) {
+			// Composter: Input zum Verkaufswert (war vorher Profit), Fuel zum Kaufpreis
+			cost(s, item, amount, s == Source.COMPOSTER_INPUT ? valuer.income(item) : Double.NaN);
+			if (s == Source.COMPOSTER_FUEL) count(s, amount);
+			return;
+		}
 		if (amount > 0) {
 			income(s, item, amount);
 			return;
@@ -177,6 +183,15 @@ public final class GardenTracker {
 		contests.onChat(clean, now).ifPresent(c -> bookContest(c, now));
 		if (!inGarden) return;
 
+		if (dev.gardenprofit.core.parse.Patterns.get("supercraft").matcher(clean).matches()) {
+			flow.onSupercraft(now);
+			return;
+		}
+		if (dev.gardenprofit.core.parse.Patterns.get("composterAdded").matcher(clean).matches()) {
+			flow.onComposter(now);
+			activity(now);
+			return;
+		}
 		Optional<PestParser.Drop> drop = PestParser.drop(clean);
 		if (drop.isPresent()) {
 			PestParser.Drop d = drop.get();

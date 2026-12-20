@@ -12,7 +12,8 @@ public enum Source {
 	SPRAYS("Sprays used", true),
 	CONSUMABLES("Consumables", true),
 	VISITOR_ITEMS("Visitor items", true),
-	COMPOSTER_INPUT("Composter input", true);
+	COMPOSTER_INPUT("Composter input", true),
+	COMPOSTER_FUEL("Composter fuel", true);
 
 	public final String label;
 	public final boolean cost;
@@ -26,7 +27,7 @@ public enum Source {
 	public Source parent() {
 		return switch (this) {
 			case VISITOR_ITEMS -> VISITORS;
-			case COMPOSTER_INPUT -> COMPOSTER;
+			case COMPOSTER_INPUT, COMPOSTER_FUEL -> COMPOSTER;
 			default -> this;
 		};
 	}

@@ -23,7 +23,7 @@ Status: ✅ = in SkyHanni/Skyblocker aktuell benutzt (sehr wahrscheinlich richti
 | **G14** | Verbraucht (allgemein) | `You consumed a Booster Cookie!` (Muster `You consumed a …`) | Chat | ✅ Format, ❓ welche Garden-Items das schreiben |
 | **G15** | Repellent aktiv | Tab-Liste: ` Repellent: Regular (58m)` · ` Repellent: MAX (12s)` | Tab | ✅ |
 | **G16** | In der Garden | Sidebar-Ortszeile ` ⏣ The Garden` bzw. ` ⏣ Plot - 4`; mit Pests ` ⏣ The Garden <Pest-Symbol> x1`, Plotzeile `Plot - 4 <Pest-Symbol> x1` (Pest-Symbol = `` oder ``, Ressourcenpaket-Glyphe) | Sidebar | ✅ |
-| **G17** | Composter | Menü „Composter“, Item-Lore `Compost Available: 62`; Tab-Widget Composter (Organic Matter, Fuel, Time Left) | Menü/Tab | ✅ Lore, ❓ Abhol-Ablauf |
+| **G17** | Composter | Menü „Composter“, Item-Lore `Compost Available: 62`; Tab-Widget Composter (Organic Matter, Fuel, Time Left) | Menü/Tab/Chat | ✅ Lore, ✅ Chat „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“ und „You Supercrafted Box of Seeds x25!“ (Dump 0.2.21), ❓ Menütitel, Abhol-Ablauf |
 | **G18** | Im Greenhouse | Menü `Configure Plots` (über die Desk): Items in Slot 2–6, 11–15, 20–24, 29–33, 38–42 = 5×5 Plots; Name `§aPlot §7- §b4` (Muster `§.Plot §7- §b(?<name>.*)`), Greenhouse hat die Lore-Zeile `§7Greenhouse Plot`. Plotnamen merken (Config), dann mit der Sidebar-Zeile ` ⏣ Plot - <name>` (G16) vergleichen | Menü + Sidebar | ✅ Menü (SkyHanni `GardenPlotApi`), ❓ Sidebar im Greenhouse |
 | **G19** | Visitor-Fenster offen | Inventartitel = Name des Visitors, Erkennung über G9 | Menü | ✅ |
 | **G20** | Welt-/Inselwechsel | `ClientPlayConnectionEvents.JOIN`, Sidebar-Ort | – | ✅ |
