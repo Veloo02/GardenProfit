@@ -473,6 +473,21 @@ class TrackerTest {
 	}
 
 	@Test
+	void compostPickupFromChat() {
+		prices.put("Compost", 5_000);
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onChat("Picked up 62 Compost!", now);
+		assertEquals(62, amount(Source.COMPOSTER, "Compost")); // sofort
+		t.onGardenInventory(Map.of(), true, "Composter", now + 500);
+		t.onSack(List.of(ch("Compost", 62, "Garden Sack")), 5_000, now + 2_000);
+		t.onGardenInventory(Map.of(), false, null, now + 3_000);
+		t.tick(now + 200_000);
+		assertEquals(62, amount(Source.COMPOSTER, "Compost")); // nicht doppelt
+		assertEquals(0, amount(Source.PESTS, "Compost"));
+		assertEquals(310_000, session().value(Source.COMPOSTER, t.valuer()), 1e-6);
+	}
+
+	@Test
 	void biofuelFixed2500() {
 		assertEquals(2_500, t.valuer().income("Biofuel"), 1e-9);
 	}

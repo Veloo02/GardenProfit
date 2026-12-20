@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.26) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **88 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.2.27) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **89 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.27 (Nutzerwunsch):** Chat „Picked up X Compost!“ (Muster `compostPickup`) → sofort Einnahme Composter, Sack-/Inventar-Zugang danach verschluckt. Compost von Pests bleibt beim Spray-Filter 0. Genauer Wortlaut noch ungeprüft (Dump).
 - **0.2.26 (Nutzerwunsch):** Hover über Composter-Zeilen zeigt „Cheapest fuel“: Oil Barrel/Volta 10k, Sunflower Oil 20k, Biofuel 3k Fuel (SkyHanni-REPO `constants/Garden.json`, `Valuer.COMPOSTER_FUEL`), Instant Buy je 1k Fuel, günstigstes zuerst (`Valuer.fuelRanking`). Nur Kaufen, kein Craften.
 - **0.2.25 (Nutzerwunsch, Dump 0.2.21): Composter (T10).** Composter-Menü per Titel oder Chat „Added … organic matter/fuel to the composter!“ (`ItemFlow.onComposter`). Eingefüllte Crops/Farm-Items = „Composter input“ (Verkaufswert), Rest = „Composter fuel (n)“ (Instant Buy), abgeholtes Compost = Quelle Composter (Spray-Filter nur noch für Pests, `Valuer.income(Source, key)`). Supercraft („You Supercrafted …“, `ItemFlow.onSupercraft`): Farm-Item-Minus der Sack-Meldung = verbrauchte Zutaten → vorher 50 Box of Seeds + 4.000 Enchanted Seeds doppelt. Sack-Minus hebt wartende Inventar-Zugänge jetzt immer auf (auch mit Menü). Biofuel fest 2,5k. Menütitel Composter/Crafting noch ungeprüft → Dump.
 - **0.2.24 (Nutzerwunsch):** Einnahmen-Zeilen (Farming, Pests, Visitors, Contests …) ganz grün, Ausgaben rot.

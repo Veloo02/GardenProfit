@@ -116,6 +116,7 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 - **Umgesetzt 0.2.25 (Nutzerwunsch, Dump 20.12.):** Composter-Menü = Titel `Composter…` **oder** Chatzeile „Added 640,000 organic matter / 210,000 fuel to the composter!“ (setzt das offene Menü auf Composter). Abgänge im Menü: Crops/Farm-Items/„Box of …“ → **Composter input** (zum Verkaufswert, war vorher Profit), alles andere → **Composter fuel** (Instant Buy, Zähler = Stück, z. B. Oil Barrel). Compost-Zugang im Sack/Inventar bei Composter-Menü → Quelle Composter; der Spray-Filter gilt nur für Pest-Drops.
 - **Supercraft** („You Supercrafted Box of Seeds x25!“): Minus-Zeilen von Farm-Items in der nächsten Sack-Meldung sind verbrauchte Zutaten → Minus bei Farming (vorher doppelt: Zutaten + Ergebnis). Crafting im Menü `Craft Item`/`…Recipe…`: Inventar-Differenz der Farm-Items wird gebucht.
 - Biofuel (Visitor-Belohnung) fest 2.500 (NPC), BIN zeigte 220k.
+- **Abholen (0.2.27):** Chat „Picked up X Compost!“ → sofort Einnahme Composter (Compost-Preis), späterer Sack-Zugang wird verschluckt. Compost als Pest-Drop bleibt beim Spray-Filter 0.
 - **Fuel-Vergleich (0.2.26):** Hover über Composter-Zeilen: Coins je 1.000 Fuel zum Instant-Buy-Preis. Fuel je Item: Oil Barrel 10.000, Volta 10.000, Sunflower Oil 20.000, Biofuel 3.000 (SkyHanni-REPO `constants/Garden.json`; Oil Barrel im Dump bestätigt: 21 → 210.000).
 
 ## K1 Sprays

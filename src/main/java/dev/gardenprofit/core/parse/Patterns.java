@@ -52,6 +52,8 @@ public final class Patterns {
 		// Dump 20.12.: „You Supercrafted Box of Seeds x25!“ (Zutaten kommen aus dem Sack) und
 		// „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“
 		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?) x(?<n>[\\d,]+)!");
+		// Compost aus dem Composter abgeholt (Nutzer 20.12.): zählt als Profit, Compost von Pests nicht
+		DEFAULTS.put("compostPickup", "Picked up (?<n>[\\d,]+)x? Compost!?");
 		DEFAULTS.put("composterAdded", "Added (?<n>[\\d,]+) (?<what>organic matter|fuel) to the composter!");
 		// G13 Buff
 		DEFAULTS.put("buff", "BUFF! You (?:have gained|splashed yourself with) (?<effect>.+?)!(?: .*)?");

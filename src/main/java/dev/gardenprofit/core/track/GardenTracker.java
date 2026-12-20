@@ -187,6 +187,15 @@ public final class GardenTracker {
 			flow.onSupercraft(now);
 			return;
 		}
+		java.util.regex.Matcher pick = dev.gardenprofit.core.parse.Patterns.get("compostPickup").matcher(clean);
+		if (pick.matches()) {
+			long n = Long.parseLong(pick.group("n").replace(",", ""));
+			// sofort buchen, späterer Sack-/Inventar-Zugang wird verschluckt
+			income(Source.COMPOSTER, "Compost", n);
+			flow.expect(Source.COMPOSTER, "Compost", n, false, now);
+			activity(now);
+			return;
+		}
 		if (dev.gardenprofit.core.parse.Patterns.get("composterAdded").matcher(clean).matches()) {
 			flow.onComposter(now);
 			activity(now);

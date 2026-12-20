@@ -243,7 +243,7 @@ public final class ItemFlow {
 				continue;
 			}
 			if (menu == MenuKind.COMPOSTER && isCompost(c.item())) {
-				booker.book(Source.COMPOSTER, bookKey(c.item()), c.delta()); // abgeholtes Compost
+				gain(c.item(), c.delta(), Source.COMPOSTER, now); // abgeholtes Compost (schon per Chat gebucht → verschluckt)
 				continue;
 			}
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
@@ -309,7 +309,7 @@ public final class ItemFlow {
 				if (d == 0) continue;
 				if (openKind == MenuKind.COMPOSTER) {
 					if (d < 0) composterUse(k, -d); // in den Composter gelegt
-					else if (isCompost(k)) booker.book(Source.COMPOSTER, bookKey(k), d); // Compost abgeholt
+					else if (isCompost(k)) gain(k, d, Source.COMPOSTER, now); // Compost abgeholt
 				} else if (openKind == MenuKind.CRAFT && CropType.isFarmItem(k)) {
 					booker.book(defaultSource(k, null), bookKey(k), d); // Zutaten weg, Ergebnis dazu
 				} else if (sackMenu && d < 0 && tracked(k)) {
