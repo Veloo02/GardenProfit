@@ -127,6 +127,13 @@ public final class GardenTracker {
 		if (t != null) t.addIncome(s, item, amount, valuer);
 	}
 
+	private void sold(Source s, String item, long amount, double coins) {
+		if (!settings.enabled || !settings.on(s) || amount <= 0) return;
+		sessions.session().addSold(s, item, amount, coins);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.addSold(s, item, amount, coins);
+	}
+
 	/** Buchung aus {@link ItemFlow}: auch negativ (Item im Inventar verbraucht/weggeworfen). */
 	/** Composter-Menü offen (für das Fuel-Fenster). */
 	public boolean composterOpen() {
@@ -186,6 +193,16 @@ public final class GardenTracker {
 		if (!sessions.simulating()) ChatLines.purchase(clean).ifPresent(p -> consumables.onPurchase(p.item(), p.amount(), p.unitPrice()));
 		ChatLines.buff(clean).ifPresent(e -> consumables.onBuff(e, now));
 		contests.onChat(clean, now).ifPresent(c -> bookContest(c, now));
+		// Pesterminator-Buch zählt erst beim Bazaar-Verkauf, zum echten Erlös (Nutzerwunsch 20.12.; Drop-Zeile unklar)
+		java.util.regex.Matcher sale = dev.gardenprofit.core.parse.Patterns.get("bazaarSold").matcher(clean);
+		if (sale.matches() && !sessions.simulating()) {
+			String item = sale.group("item").strip();
+			if (dev.gardenprofit.core.parse.Patterns.get("soldOnSale").matcher(item).matches()) {
+				sold(Source.PESTS, item, dev.gardenprofit.core.parse.Patterns.number(sale.group("amount")),
+						dev.gardenprofit.core.parse.Patterns.decimal(sale.group("price")));
+				return;
+			}
+		}
 		if (!inGarden) return;
 
 		if (dev.gardenprofit.core.parse.Patterns.get("supercraft").matcher(clean).matches()) {
@@ -226,7 +243,7 @@ public final class GardenTracker {
 			return;
 		}
 		Optional<ItemAmount> rare = PestParser.rare(clean);
-		// „RARE DROP! Enchanted Book“ nennt die Verzauberung nicht → zählt über das Inventar (Pesterminator I)
+		// „RARE DROP! Enchanted Book“ nennt die Verzauberung nicht → Pesterminator zählt beim Bazaar-Verkauf
 		if (rare.isPresent() && rare.get().item().equalsIgnoreCase("Enchanted Book")) return;
 		if (rare.isPresent()) {
 			income(Source.PESTS, rare.get().item(), rare.get().amount());

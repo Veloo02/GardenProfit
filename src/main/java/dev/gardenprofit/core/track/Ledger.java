@@ -29,6 +29,8 @@ public final class Ledger {
 	public Map<String, Long> amounts = new LinkedHashMap<>();
 	/** "QUELLE|item" → eingefrorene Coins (nur für eingefrorene Buchungen). */
 	public Map<String, Double> frozen = new LinkedHashMap<>();
+	/** "QUELLE|item" → tatsächlicher Verkaufserlös (Bazaar-Verkauf, immer fest). */
+	public Map<String, Double> sold = new LinkedHashMap<>();
 	/** Zähler je Quelle (Kills, Visitors, Sprays …). */
 	public Map<String, Long> counts = new LinkedHashMap<>();
 
@@ -50,6 +52,15 @@ public final class Ledger {
 		String k = key(s, item);
 		amounts.merge(k, amount, Long::sum);
 		if (!live || item == null) frozen.merge(k, amount * (item == null ? 1 : v.income(s, item)), Double::sum);
+	}
+
+	/** Einnahme zum echten Verkaufserlös (z. B. „[Bazaar] Sold 1x Pesterminator I for 3,373 coins!“). */
+	public void addSold(Source s, String item, long amount, double coins) {
+		if (amount <= 0 || s.cost) return;
+		String k = key(s, item);
+		amounts.merge(k, amount, Long::sum);
+		if (sold == null) sold = new LinkedHashMap<>();
+		sold.merge(k, coins, Double::sum);
 	}
 
 	/** Coins 1:1 (Bountiful, Pest-Coins). */
@@ -124,7 +135,8 @@ public final class Ledger {
 			String item = e.getKey().substring(prefix.length());
 			Double f = frozen.get(e.getKey());
 			boolean useFrozen = f != null && (!live || s.cost || item.isEmpty());
-			double coins = useFrozen ? f : e.getValue() * v.income(s, item);
+			Double fix = sold == null ? null : sold.get(e.getKey());
+			double coins = fix != null ? fix : useFrozen ? f : e.getValue() * v.income(s, item);
 			boolean known = item.isEmpty() || coins != 0 || v.known(item);
 			out.add(new Line(s, item.isEmpty() ? null : item, e.getValue(), coins, known));
 		}

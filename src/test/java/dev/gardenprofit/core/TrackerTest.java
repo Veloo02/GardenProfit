@@ -469,7 +469,8 @@ class TrackerTest {
 		assertEquals("Volta", r.get(2).item()); // 500 je 1k
 		assertEquals("Biofuel", r.get(3).item()); // kein Bazaar-Preis → hinten
 		assertTrue(Double.isNaN(r.get(3).per1k()));
-		assertTrue(PanelLines.tooltip(t, Source.COMPOSTER_FUEL, false, 10).stream().anyMatch(l -> l.contains("Cheapest fuel")));
+		// Fuel-Vergleich nur noch im Fenster am Composter, nicht im Hover
+		assertTrue(PanelLines.tooltip(t, Source.COMPOSTER_FUEL, false, 10).stream().noneMatch(l -> l.contains("Cheapest fuel")));
 	}
 
 	@Test
@@ -525,15 +526,18 @@ class TrackerTest {
 	}
 
 	@Test
-	void pesterminatorBookFromInventory() {
+	void pesterminatorBookCountsOnBazaarSale() {
 		prices.put("Pesterminator I", 3_400);
 		t.onGardenInventory(Map.of(), false, null, now);
 		t.onChat("RARE DROP! Enchanted Book (+130)", now);
 		t.onGardenInventory(Map.of("Pesterminator I", 1L), false, null, now + 500);
 		t.tick(now + 200_000);
-		assertEquals(1, amount(Source.PESTS, "Pesterminator I"));
+		assertEquals(0, amount(Source.PESTS, "Pesterminator I")); // Drop/Inventar zählt nicht
 		assertEquals(0, amount(Source.PESTS, "Enchanted Book"));
-		assertEquals(3_400, session().value(Source.PESTS, t.valuer()), 1e-6);
+		t.onChat("[Bazaar] Sold 1x Pesterminator I for 3,373 coins!", now + 300_000);
+		t.onChat("[Bazaar] Sold 2x Clipped Wings for 39,638 coins!", now + 300_000); // andere Verkäufe nicht
+		assertEquals(1, amount(Source.PESTS, "Pesterminator I"));
+		assertEquals(3_373, session().value(Source.PESTS, t.valuer()), 1e-6); // echter Erlös, nicht Bazaar-Preis
 		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookFromEnchant("pesterminator", 1));
 		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookName("Enchanted Book (Pesterminator I)"));
 	}

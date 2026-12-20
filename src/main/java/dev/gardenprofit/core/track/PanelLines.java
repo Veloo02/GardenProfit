@@ -113,11 +113,6 @@ public final class PanelLines {
 		}
 		lines(out, costs, v, true, split ? Math.max(3, max / 2) : max);
 		if (income.isEmpty() && costs.isEmpty()) out.add("§8Nothing yet");
-		if (s == Source.COMPOSTER) {
-			// Welches Fuel ist am günstigsten zu kaufen? (Nutzerwunsch 20.12.)
-			out.add("§eCheapest fuel §8(Instant Buy, per 1k fuel)");
-			out.addAll(fuelLines(v));
-		}
 		return out;
 	}
 

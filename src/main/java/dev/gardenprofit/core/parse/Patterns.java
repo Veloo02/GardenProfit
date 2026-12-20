@@ -59,6 +59,8 @@ public final class Patterns {
 		DEFAULTS.put("buff", "BUFF! You (?:have gained|splashed yourself with) (?<effect>.+?)!(?: .*)?");
 		// G23 Kaufpreis
 		DEFAULTS.put("ahPurchase", "You purchased (?<item>.+) for (?<price>[\\d,.]+) coins!");
+		DEFAULTS.put("bazaarSold", "\\[Bazaar\\] Sold (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
+		DEFAULTS.put("soldOnSale", "Pesterminator [IVX]+");
 		DEFAULTS.put("bazaarBought", "\\[Bazaar\\] Bought (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
 		// G5/G16/G22 Sidebar
 		DEFAULTS.put("purse", "(?:Purse|Piggy): (?<purse>[\\d,]+)(?: .*)?");
