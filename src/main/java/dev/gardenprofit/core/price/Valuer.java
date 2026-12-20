@@ -80,6 +80,26 @@ public final class Valuer {
 	}
 
 	/** Wert eines Stücks als Kosten (0 wenn unbekannt). */
+	/** Composter-Fuel je Item (SkyHanni-REPO constants/Garden.json „fuel“, Dump 20.12.: 21 Oil Barrel = 210,000 Fuel). */
+	public static final java.util.Map<String, Integer> COMPOSTER_FUEL = java.util.Map.of(
+			"Oil Barrel", 10_000, "Volta", 10_000, "Sunflower Oil", 20_000, "Biofuel", 3_000);
+
+	/** Ein Fuel-Item mit Kaufpreis (Instant Buy) und Coins je 1.000 Fuel (NaN = kein Bazaar-Preis). */
+	public record FuelPrice(String item, int fuel, double price, double per1k) {
+	}
+
+	/** Fuel-Items, günstigstes zuerst (Nutzerwunsch 20.12.: kaufen, nicht craften). */
+	public java.util.List<FuelPrice> fuelRanking() {
+		java.util.List<FuelPrice> out = new java.util.ArrayList<>();
+		COMPOSTER_FUEL.forEach((item, fuel) -> {
+			double p = PricePick.cost(source.quote(item));
+			boolean ok = !Double.isNaN(p) && p > 0;
+			out.add(new FuelPrice(item, fuel, ok ? p : Double.NaN, ok ? p * 1_000 / fuel : Double.NaN));
+		});
+		out.sort(java.util.Comparator.comparingDouble(f -> Double.isNaN(f.per1k()) ? Double.MAX_VALUE : f.per1k()));
+		return out;
+	}
+
 	public double cost(String key) {
 		if (key == null) return 1;
 		double v = PricePick.cost(source.quote(key));

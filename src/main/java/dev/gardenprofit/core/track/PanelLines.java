@@ -108,6 +108,13 @@ public final class PanelLines {
 		}
 		if (items.size() > max) out.add("§8+" + (items.size() - max) + " more – /gp breakdown");
 		if (items.isEmpty()) out.add("§8Nothing yet");
+		if (s == Source.COMPOSTER || s == Source.COMPOSTER_INPUT || s == Source.COMPOSTER_FUEL) {
+			// Welches Fuel ist am günstigsten zu kaufen? (Nutzerwunsch 20.12.)
+			out.add("§eCheapest fuel §8(Instant Buy, per 1k fuel)");
+			for (Valuer.FuelPrice f : v.fuelRanking())
+				out.add("§7" + f.item() + " §8(" + Fmt.shortNumber(f.fuel()) + ")§7: "
+						+ (Double.isNaN(f.per1k()) ? "§8no Bazaar price" : "§6" + Fmt.shortNumber(f.per1k()) + " §8@ " + Fmt.shortNumber(f.price())));
+		}
 		return out;
 	}
 

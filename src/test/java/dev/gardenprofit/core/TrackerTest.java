@@ -460,6 +460,19 @@ class TrackerTest {
 	}
 
 	@Test
+	void cheapestFuelRanking() {
+		prices.put("Oil Barrel", 1_182).put("Volta", 5_000).put("Sunflower Oil", 6_000);
+		List<Valuer.FuelPrice> r = t.valuer().fuelRanking();
+		assertEquals("Oil Barrel", r.get(0).item());
+		assertEquals(118.2, r.get(0).per1k(), 1e-9);
+		assertEquals("Sunflower Oil", r.get(1).item()); // 300 je 1k
+		assertEquals("Volta", r.get(2).item()); // 500 je 1k
+		assertEquals("Biofuel", r.get(3).item()); // kein Bazaar-Preis → hinten
+		assertTrue(Double.isNaN(r.get(3).per1k()));
+		assertTrue(PanelLines.tooltip(t, Source.COMPOSTER_FUEL, false, 10).stream().anyMatch(l -> l.contains("Cheapest fuel")));
+	}
+
+	@Test
 	void biofuelFixed2500() {
 		assertEquals(2_500, t.valuer().income("Biofuel"), 1e-9);
 	}
