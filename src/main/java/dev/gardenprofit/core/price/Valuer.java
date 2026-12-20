@@ -15,6 +15,10 @@ public final class Valuer {
 	public static final double GREEN_THUMB_BRASS = 1500;
 	/** Vinyls (Pest-Drops) immer zum NPC-Preis: 50k pro Stück (Nutzerwunsch 20.12.). */
 	public static final double VINYL_NPC = 50_000;
+	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
+	static final java.util.Map<String, Double> FIXED = java.util.Map.of(
+			"quickdraw chip", 25_000.0, "quickdraw_garden_chip", 25_000.0,
+			"slug (epic)", 500_000.0, "slug (legendary)", 5_000_000.0);
 
 	private final PriceSource source;
 	public PriceMode mode = PriceMode.SELL_OFFER;
@@ -71,6 +75,8 @@ public final class Valuer {
 			}
 		}
 		if (isVinyl(key)) return VINYL_NPC;
+		Double fixed = FIXED.get(key.toLowerCase(java.util.Locale.ROOT));
+		if (fixed != null) return fixed;
 		double v = PricePick.income(source.quote(key), mode);
 		// Crops: Spieler verkaufen meist die Enchanted-Form → Maximum aus Basis-Crop und Enchanted ÷ Faktor (nicht bei NPC)
 		CropType crop = CropType.byItemId(key);
@@ -95,7 +101,7 @@ public final class Valuer {
 			case OFF -> 0;
 			case CUSTOM -> Math.max(0, brassCustom);
 			case AUTO -> {
-				double gt = PricePick.income(source.quote(GREEN_THUMB), PriceMode.SELL_OFFER);
+				double gt = PricePick.income(source.quote(GREEN_THUMB), mode == PriceMode.NPC ? PriceMode.SELL_OFFER : mode);
 				yield Double.isNaN(gt) ? Double.NaN : gt / GREEN_THUMB_BRASS;
 			}
 		};

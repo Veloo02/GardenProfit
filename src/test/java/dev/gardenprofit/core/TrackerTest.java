@@ -127,6 +127,19 @@ class TrackerTest {
 	}
 
 	@Test
+	void fixedValuesSlugAndQuickdraw() {
+		assertEquals(500_000, t.valuer().income("Slug (Epic)"), 1e-9);
+		assertEquals(5_000_000, t.valuer().income("Slug (Legendary)"), 1e-9);
+		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);
+	}
+
+	@Test
+	void brassValuedAsGreenThumb() {
+		prices.put(Valuer.GREEN_THUMB, 3_000_000);
+		assertEquals(2_000, t.valuer().income(Valuer.BRASS), 1e-9); // 1.500 Brass = 1 Buch
+	}
+
+	@Test
 	void wheatValuedViaEnchantedWheat() {
 		// Dump 20.12.: Wheat stand mit 48 Coins im Breakdown (Hay Bale / 1296)
 		prices.put("WHEAT", 0.4).put("ENCHANTED_WHEAT", 392).put("ENCHANTED_HAY_BALE", 62_000);

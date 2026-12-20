@@ -58,6 +58,7 @@ public final class ItemFlow {
 			"overclocker 3000", Source.PESTS,
 			"tool exp capsule", Source.FARMING,
 			"rarefinder chip", Source.FARMING,
+			"quickdraw chip", Source.FARMING,
 			"bookworm's favorite book", Source.PESTS);
 
 	private final Booker booker;

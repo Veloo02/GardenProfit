@@ -74,6 +74,14 @@ class ParserTest {
 	}
 
 	@Test
+	void slugPetRarityFromColor() {
+		assertEquals("Epic", PestParser.petRarity("§6§lPET DROP! §5Slug §e(§e+78)"));
+		assertEquals("Legendary", PestParser.petRarity("§#FFAA00§lPET DROP! §#FFAA00Slug §#FFFF55(+78)"));
+		String clean = PestParser.withPetRarity("PET DROP! Slug (+78)", "§6§lPET DROP! §6Slug §e(§e+78)");
+		assertEquals(new ItemAmount("Slug (Legendary)", 1), PestParser.rare(clean).orElseThrow());
+	}
+
+	@Test
 	void slayerDropIsNotAPestDrop() {
 		assertTrue(PestParser.rare("RARE DROP! Enchanted Book (+150 ✯ Magic Find)").isEmpty());
 		assertTrue(PestParser.rare("RARE DROP! You dropped 48x Enchanted Melon Slice!").isEmpty());

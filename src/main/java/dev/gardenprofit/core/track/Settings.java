@@ -21,6 +21,8 @@ public class Settings {
 	/** E5 */
 	public BrassMode brassMode = BrassMode.AUTO;
 	public double brassCustom = 0;
+	/** Stand der Einstellungen (Migrationen). 1: Brass zählt wieder als Green Thumb (0.2.9). */
+	public int settingsVersion = 0;
 	/** E6 */
 	public boolean countMedals = false;
 	/** E7 */
@@ -46,6 +48,10 @@ public class Settings {
 	public void fill() {
 		if (priceSource == null) priceSource = PriceMode.SELL_OFFER;
 		if (brassMode == null) brassMode = BrassMode.AUTO;
+		if (settingsVersion < 1) {
+			if (brassMode == BrassMode.OFF) brassMode = BrassMode.AUTO;
+			settingsVersion = 1;
+		}
 		if (sources == null) sources = new EnumMap<>(Source.class);
 		if (consumables == null) consumables = ConsumableWatcher.defaults();
 		consumables = new ArrayList<>(consumables);

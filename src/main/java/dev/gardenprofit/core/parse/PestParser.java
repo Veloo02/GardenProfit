@@ -30,6 +30,33 @@ public final class PestParser {
 		return true;
 	}
 
+	private static final java.util.regex.Pattern PET_COLOR =
+			java.util.regex.Pattern.compile("PET DROP! (?:§[0-9a-fk-or]|§#[0-9A-Fa-f]{6})*?(§[0-9a-f]|§#[0-9A-Fa-f]{6})(?:§[k-or])*[^§\\s]");
+
+	/** Seltenheit aus der Farbe des Pet-Namens in „§6§lPET DROP! §5Slug …“ (mit §-Codes), sonst null. */
+	public static String petRarity(String legacy) {
+		if (legacy == null) return null;
+		java.util.regex.Matcher m = PET_COLOR.matcher(legacy);
+		if (!m.find()) return null;
+		return switch (m.group(1).toUpperCase(java.util.Locale.ROOT)) {
+			case "§F", "§#FFFFFF" -> "Common";
+			case "§A", "§#55FF55" -> "Uncommon";
+			case "§9", "§#5555FF" -> "Rare";
+			case "§5", "§#AA00AA" -> "Epic";
+			case "§6", "§#FFAA00" -> "Legendary";
+			case "§D", "§#FF55FF" -> "Mythic";
+			default -> null;
+		};
+	}
+
+	/** „PET DROP! Slug (+78)“ + Seltenheit → „PET DROP! Slug (Epic) (+78)“, damit der Preis je Seltenheit gilt. */
+	public static String withPetRarity(String clean, String legacy) {
+		if (clean == null || !clean.contains("PET DROP! ")) return clean;
+		String r = petRarity(legacy);
+		if (r == null) return clean;
+		return clean.replaceFirst("PET DROP! (.+?) \\(", "PET DROP! $1 (" + r + ") (");
+	}
+
 	/** G2: „RARE DROP! Mutant Nether Wart x9 (+134)“, „PET DROP! Slug (+78)“, „… (Cocoaleech)“. Nicht „You dropped“ (Crop Fever). */
 	public static Optional<ItemAmount> rare(String clean) {
 		Matcher m = Patterns.get("pestRare").matcher(clean);

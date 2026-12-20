@@ -48,7 +48,8 @@ public final class DumpWriter {
 				.append("  last try: ").append(ago(p.lastAttemptMillis())).append("  error: '").append(p.lastError()).append("'\n");
 		b.append("BIN source: ").append(p.binSourceUsed().isEmpty() ? "none" : p.binSourceUsed()).append("  BIN age: ")
 				.append(ago(p.lastBinsMillis())).append("  price source: ").append(cfg.priceSource.label)
-				.append("  brass: ").append(String.format(java.util.Locale.ROOT, "%.1f", GardenProfit.tracker().valuer().brass())).append('\n');
+				.append("  brass: ").append(String.format(java.util.Locale.ROOT, "%.1f", GardenProfit.tracker().valuer().brass()))
+				.append(" (").append(cfg.brassMode.label).append(", Green Thumb ").append(p.quote(dev.gardenprofit.core.price.Valuer.GREEN_THUMB)).append(")\n");
 		var t = GardenProfit.tracker();
 		var v = t.valuer();
 		var l = t.sessions().session();
