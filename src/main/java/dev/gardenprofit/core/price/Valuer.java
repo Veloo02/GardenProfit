@@ -13,6 +13,8 @@ public final class Valuer {
 	public static final String MEDAL_GOLD = "MEDAL_GOLD", MEDAL_SILVER = "MEDAL_SILVER", MEDAL_BRONZE = "MEDAL_BRONZE";
 	/** Brass für Green Thumb I im SkyMart. */
 	public static final double GREEN_THUMB_BRASS = 1500;
+	/** Vinyls (Pest-Drops) immer zum NPC-Preis: 50k pro Stück (Nutzerwunsch 20.12.). */
+	public static final double VINYL_NPC = 50_000;
 
 	private final PriceSource source;
 	public PriceMode mode = PriceMode.SELL_OFFER;
@@ -68,6 +70,7 @@ public final class Valuer {
 			default -> {
 			}
 		}
+		if (isVinyl(key)) return VINYL_NPC;
 		double v = PricePick.income(source.quote(key), mode);
 		// Crops: Spieler verkaufen meist die Enchanted-Form → Maximum aus Basis-Crop und Enchanted ÷ Faktor (nicht bei NPC)
 		CropType crop = CropType.byItemId(key);
@@ -79,6 +82,11 @@ public final class Valuer {
 			}
 		}
 		return v;
+	}
+
+	/** Vinyl per Name („Cicada Symphony Vinyl“) oder ID (enthält VINYL). */
+	static boolean isVinyl(String key) {
+		return key.toUpperCase(java.util.Locale.ROOT).contains("VINYL");
 	}
 
 	/** Wert pro Brass. */

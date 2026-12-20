@@ -120,6 +120,13 @@ class TrackerTest {
 	}
 
 	@Test
+	void vinylAlwaysNpc50k() {
+		prices.put("Cicada Symphony Vinyl", 900_000);
+		assertEquals(50_000, t.valuer().income("Cicada Symphony Vinyl"), 1e-9);
+		assertEquals(50_000, t.valuer().income("VINYL_BEETLE"), 1e-9);
+	}
+
+	@Test
 	void wheatValuedViaEnchantedWheat() {
 		// Dump 20.12.: Wheat stand mit 48 Coins im Breakdown (Hay Bale / 1296)
 		prices.put("WHEAT", 0.4).put("ENCHANTED_WHEAT", 392).put("ENCHANTED_HAY_BALE", 62_000);
