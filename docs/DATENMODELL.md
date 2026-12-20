@@ -82,8 +82,8 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 „Alles über Sacks, aber es gibt auch Items, die ins Inventar gehen.“ Code: `core/track/ItemFlow`.
 | Fall | Regel |
 |---|---|
-| Sack-Meldung (G12) „+N Item (Sack)“ | Zählt nur für Sacks aus Muster `trackedSack` (Standard: Agronomy, Vinyl, Garden). Agronomy → Farming, sonst → Pests, außer eine Erwartung ordnet es anders zu. Nur in der Garden bzw. ≤ 45 s nach Verlassen. |
-| Sack-Meldung „-N Item“ | Kein Minus (Visitor/Bazaar/Composter sind eigene Regeln). Hebt aber wartende Inventar-Zugänge desselben Items auf (Herausholen, `/gfs`). |
+| Sack-Meldung (G12) „+N Item (Sack)“ | Zählt nur für Sacks aus Muster `trackedSack` (Standard: Agronomy, Enchanted Agronomy, Vinyl, Garden; Hypixel schreibt z. B. „(Agronomy Sack, Agronomy Sack)“). (Enchanted) Agronomy → Farming, sonst → Pests, außer eine Erwartung ordnet es anders zu. Nur in der Garden bzw. ≤ 45 s nach Verlassen. |
+| Sack-Meldung „-N Item“ | Seit 0.2.4: Minus bei derselben Quelle (Sack presst selbst: −640 Wheat / +4 Enchanted Wheat; `/gfs` ins Inventar: −N im Sack, +N im Inventar). **Kein** Minus, wenn im Zeitraum der Meldung („Last 28s.“) ein Menü offen war (Visitor, Bazaar, Sack-Menü, Composter). |
 | Item kommt ins Inventar (Sack voll, kein Sack) | Nur Items, die schon einmal in einem gezählten Sack waren (`sackitems.json`), Crops oder gerade im Chat erwartete. Ohne offenes Menü, 1 s nach Menü-Schließen nicht. 35 s zurückhalten, dann zählen. |
 | Item verschwindet aus dem Inventar ohne Menü | Minus bei derselben Quelle (Compactor macht aus 160 Potato 1 Enchanted Potato, Wegwerfen). |
 | Im Sack-Menü Inventar einlagern | Abgang wird gemerkt (40 s) und von der nächsten „+“-Zeile abgezogen. |

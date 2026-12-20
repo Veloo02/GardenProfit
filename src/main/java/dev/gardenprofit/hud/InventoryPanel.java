@@ -22,6 +22,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class InventoryPanel {
 	private static final long CONFIRM_MS = 3_000;
 	private static final int STOP = 0, RESET = 1;
+	/** Breite des Inventar-Fensters (InventoryScreen.imageWidth); leftPos ist nicht öffentlich. */
+	private static final int INVENTORY_WIDTH = 176;
 	/** {x1, y1, x2, y2, Aktion} der zuletzt gezeichneten Knöpfe. */
 	private static final List<int[]> BUTTONS = new CopyOnWriteArrayList<>();
 	private static long confirmUntil;
@@ -37,7 +39,7 @@ public final class InventoryPanel {
 				BUTTONS.clear();
 				try {
 					if (!visible()) return;
-					ProfitPanel.draw(g, mc.font, GardenProfit.config());
+					ProfitPanel.draw(g, mc.font, GardenProfit.config(), (s.width - INVENTORY_WIDTH) / 2 - 4);
 					buttons(g, mc.font);
 				} catch (Exception e) {
 					BUTTONS.clear();

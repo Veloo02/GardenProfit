@@ -153,8 +153,8 @@ class TrackerTest {
 		prices.put("POTATO_ITEM", 3);
 		t.onSack(List.of(ch("Potato", 2_400, "Agronomy Sack"), ch("Beady Eyes", 1, "Garden Sack"), ch("Not Just A Pest Vinyl", 1, "Vinyl Sack"),
 				ch("Fish Bait", 5, "Bait Sack"), ch("Potato", -100, "Agronomy Sack")), now);
-		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
-		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+		assertEquals(2_300, amount(Source.FARMING, "POTATO_ITEM")); // −100 ohne Menü = verrechnet
+		assertEquals(6_900, session().value(Source.FARMING, t.valuer()), 1e-9);
 		assertEquals(1, amount(Source.PESTS, "Beady Eyes"));
 		assertEquals(1, amount(Source.PESTS, "Not Just A Pest Vinyl"));
 		assertEquals(0, amount(Source.PESTS, "Fish Bait"));
@@ -199,7 +199,7 @@ class TrackerTest {
 		t.onGardenInventory(Map.of("Potato", 640L), false, null, now + 50); // /gfs
 		t.onSack(List.of(ch("Potato", -640, "Agronomy Sack")), now + 20_000);
 		t.tick(now + 50 + ItemFlow.HOLD_MS);
-		assertTrue(session().isEmpty());
+		assertEquals(0, amount(Source.FARMING, "POTATO_ITEM")); // −640 im Sack, +640 im Inventar
 	}
 
 	@Test
@@ -235,6 +235,56 @@ class TrackerTest {
 		t.tick(now + 100 + ItemFlow.HOLD_MS);
 		assertEquals(0, amount(Source.FARMING, "CACTUS")); // +160 −160
 		assertEquals(1, amount(Source.FARMING, "Enchanted Cactus Green"));
+	}
+
+	@Test
+	void realDumpSackMessageWithAutoCompact() {
+		// Dump 20.12.: Hex-Farben, „(Agronomy Sack, Agronomy Sack)“, Enchanted Agronomy Sack presst selbst
+		prices.put("WHEAT", 1).put("SEEDS", 1).put("ENCHANTED_WHEAT", 160).put("ENCHANTED_SEEDS", 160);
+		var changes = dev.gardenprofit.core.parse.SackChangeParser.parse(List.of(
+				"§#55FF55Added items:\n§#55FF55  +6 §#FFFF55Enchanted Seeds§#555555 (Enchanted Agronomy Sack)§#55FF55\n"
+						+ "§#55FF55  +4 §#FFFF55Enchanted Wheat§#555555 (Enchanted Agronomy Sack)§#55FF55\n"
+						+ "§#55FF55  +1,010 §#FFFF55Seeds§#555555 (Agronomy Sack, Agronomy Sack)§#55FF55\n"
+						+ "§#55FF55  +659 §#FFFF55Wheat§#555555 (Agronomy Sack, Agronomy Sack)§#55FF55\n\n§#555555This message can be disabled in the settings.",
+				"§#FF5555Removed items:\n§#FF5555  -981 §#FFFF55Seeds§#555555 (Agronomy Sack, Agronomy Sack)§#FF5555\n"
+						+ "§#FF5555  -640 §#FFFF55Wheat§#555555 (Agronomy Sack, Agronomy Sack)§#FF5555"));
+		assertEquals(6, changes.size());
+		long window = dev.gardenprofit.core.parse.SackChangeParser.windowMs("[Sacks] +1,679 items, -1,621 items. (Last 6s.)");
+		assertEquals(6_000, window);
+		t.onSack(changes, window, now);
+		assertEquals(19, amount(Source.FARMING, "WHEAT"));
+		assertEquals(4, amount(Source.FARMING, "Enchanted Wheat"));
+		assertEquals(29, amount(Source.FARMING, "SEEDS"));
+		assertEquals(6, amount(Source.FARMING, "Enchanted Seeds"));
+		assertEquals(0, session().value(Source.PESTS, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void realDumpCropieAndPests() {
+		t.onChat("RARE CROP! Cropie (+125)", now);
+		t.onChat("You received 154x Enchanted Brown Mushroom for killing a Slug!", now);
+		t.onSack(List.of(ch("Cropie", 1, "Garden Sack"), ch("Enchanted Brown Mushroom", 154, "Enchanted Agronomy Sack")), 28_000, now + 5_000);
+		assertEquals(1, amount(Source.FARMING, "Cropie"));
+		assertEquals(154, amount(Source.PESTS, "Enchanted Brown Mushroom"));
+		assertEquals(0, amount(Source.FARMING, "Enchanted Brown Mushroom"));
+	}
+
+	@Test
+	void sackRemovalWhileMenuOpenIsNoLoss() {
+		t.onGardenInventory(Map.of(), true, "Bazaar ➜ Farming", now);
+		t.onGardenInventory(Map.of(), false, null, now + 1_000);
+		t.onSack(List.of(ch("Wheat", -6_400, "Agronomy Sack, Agronomy Sack")), 28_000, now + 20_000);
+		assertEquals(0, amount(Source.FARMING, "WHEAT"));
+	}
+
+	@Test
+	void alwaysTrackedInventoryDrops() {
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Tool Exp Capsule", 4L, "Overclocker 3000", 1L, "Rarefinder Chip", 1L), false, null, now + 50);
+		t.tick(now + 50 + ItemFlow.HOLD_MS);
+		assertEquals(4, amount(Source.FARMING, "Tool Exp Capsule"));
+		assertEquals(1, amount(Source.FARMING, "Rarefinder Chip"));
+		assertEquals(1, amount(Source.PESTS, "Overclocker 3000"));
 	}
 
 	@Test

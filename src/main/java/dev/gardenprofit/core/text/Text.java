@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
  * Alle Hypixel-Texte werden vor dem Vergleichen mit {@link #clean(String)} bereinigt.
  */
 public final class Text {
-	private static final Pattern FORMAT_CODES = Pattern.compile("(?i)§[0-9A-FK-ORX]");
+	/** Alle §-Codes: Hex-Farben „§#55FF55“ (26.x) und jedes andere Zeichen nach § (Hypixel streut „§w“, „§z“ … als Störcodes). */
+	private static final Pattern FORMAT_CODES = Pattern.compile("§#[0-9A-Fa-f]{6}|§.", Pattern.DOTALL);
 	private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\uFEFF\\u2060]");
 	private static final Pattern MULTI_SPACE = Pattern.compile("[ \\t\\u00A0\\u2007\\u202F]+");
 

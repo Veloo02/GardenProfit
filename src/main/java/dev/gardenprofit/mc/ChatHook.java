@@ -30,7 +30,7 @@ public final class ChatHook {
 			if (Simulation.active()) return true; // während der Simulation nur simulierte Zeilen
 			String clean = Text.clean(message.getString());
 			if (SackChangeParser.isSackMessage(clean)) {
-				GardenProfit.tracker().onSack(SackChangeParser.parse(Texts.hovers(message)), GardenProfit.now());
+				GardenProfit.tracker().onSack(SackChangeParser.parse(Texts.hovers(message)), SackChangeParser.windowMs(clean), GardenProfit.now());
 				return true;
 			}
 			GardenProfit.tracker().onChat(clean, GardenProfit.now());

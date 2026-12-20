@@ -27,6 +27,8 @@ public final class ProfitPanel {
 		if (cfg == null || mc.player == null || mc.gui.hud.isHidden()) return;
 		boolean editor = mc.gui.screen() instanceof HudEditorScreen;
 		if (editor) return; // der Editor zeichnet selbst
+		// im eigenen Inventar zeichnet InventoryPanel (sonst scheint das Panel doppelt durch)
+		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) return;
 		if (!Simulation.active() && cfg.onlyInGarden && !GardenProfit.tracker().inGarden()) return;
 		try {
 			draw(g, mc.font, cfg);
@@ -44,6 +46,11 @@ public final class ProfitPanel {
 
 	/** Zeichnet das Panel an der eingestellten Position. */
 	public static void draw(GuiGraphicsExtractor g, Font font, Config cfg) {
+		draw(g, font, cfg, -1);
+	}
+
+	/** @param maxRight rechter Rand, den das Panel nicht überschreiten darf (Inventar), -1 = keiner */
+	public static void draw(GuiGraphicsExtractor g, Font font, Config cfg, int maxRight) {
 		boolean sim = Simulation.active();
 		List<String> lines = PanelLines.build(GardenProfit.tracker(), sim);
 		String title = lines.getFirst(), time = PanelLines.uptime(GardenProfit.tracker(), sim, GardenProfit.now());
@@ -60,6 +67,11 @@ public final class ProfitPanel {
 		float s = cfg.hudScale;
 		int x = Math.max(0, Math.min(Math.round(sw - w * s), cfg.hudX));
 		int y = Math.max(0, Math.min(Math.round(sh - h * s), cfg.hudY));
+		if (maxRight > 0 && x + w * s > maxRight) {
+			// im Inventar links daneben schieben; reicht der Platz nicht, kleiner zeichnen
+			if (w * s > maxRight) s = Math.max(0.5f, maxRight / (float) w);
+			x = Math.max(0, Math.round(maxRight - w * s));
+		}
 		bounds = new int[]{x, y, x + Math.round(w * s), y + Math.round(h * s)};
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);

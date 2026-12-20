@@ -52,7 +52,14 @@ public final class ItemFlow {
 		}
 	}
 
+	/** Drops, die in keinen Sack gehen, aber immer zählen (Nutzer 20.12.): Name → Quelle. */
+	static final Map<String, Source> ALWAYS = Map.of(
+			"overclocker 3000", Source.PESTS,
+			"tool exp capsule", Source.FARMING,
+			"rarefinder chip", Source.FARMING);
+
 	private final Booker booker;
+	private long lastMenuAt = Long.MIN_VALUE / 4;
 	private final List<Pending> expected = new ArrayList<>();
 	/** Inventar-Zugänge in der Wartezeit (source = null). */
 	private final List<Pending> held = new ArrayList<>();
@@ -90,7 +97,7 @@ public final class ItemFlow {
 	/** Zählt ein Inventar-Item? Gelerntes Sack-Item, Crop oder gerade erwartet. */
 	public boolean tracked(String item) {
 		if (item == null || item.isEmpty()) return false;
-		if (known.containsKey(norm(item)) || CropType.isFarmItem(item)) return true;
+		if (known.containsKey(norm(item)) || ALWAYS.containsKey(norm(item)) || CropType.isFarmItem(item)) return true;
 		for (Pending p : expected) if (p.key.equals(norm(item))) return true;
 		return false;
 	}
@@ -98,7 +105,9 @@ public final class ItemFlow {
 	/** Standardquelle eines Items: Agronomy Sack und Crops → Farming, sonst Pests. */
 	public Source defaultSource(String item, String sack) {
 		String s = sack != null ? sack : known.get(norm(item));
-		if (s != null) return s.startsWith("Agronomy") ? Source.FARMING : Source.PESTS;
+		if (s != null) return SackChangeParser.farming(s) ? Source.FARMING : Source.PESTS;
+		Source fixed = ALWAYS.get(norm(item));
+		if (fixed != null) return fixed;
 		return CropType.isFarmItem(item) ? Source.FARMING : Source.PESTS;
 	}
 
@@ -113,16 +122,27 @@ public final class ItemFlow {
 		expected.add(new Pending(s, item, amount, now + EXPECT_MS, book));
 	}
 
-	/** G12. @param active in der Garden (oder gerade erst verlassen) – sonst nur lernen */
+	/** G12 ohne Zeitfenster (30 s). */
 	public void onSack(List<Change> changes, boolean active, long now) {
+		onSack(changes, active, 30_000, now);
+	}
+
+	/**
+	 * G12. @param active in der Garden (oder gerade erst verlassen) – sonst nur lernen
+	 * @param windowMs Zeitraum der Meldung („Last 28s.“)
+	 */
+	public void onSack(List<Change> changes, boolean active, long windowMs, long now) {
+		// Menü im Zeitraum offen → Abgänge sind Umlagern/Visitor/Bazaar/Composter (eigene Regeln), kein Verlust
+		boolean menuInWindow = now - lastMenuAt <= windowMs + SETTLE_MS;
 		for (Change c : changes) {
 			if (!SackChangeParser.tracked(c.sack())) continue;
 			known.put(norm(c.item()), c.sack());
+			if (!active) continue;
 			if (c.delta() < 0) {
-				take(held, c.item(), -c.delta(), now); // Herausgeholt → kein Inventar-Gewinn
+				// Sack presst selbst (-640 Wheat, +4 Enchanted Wheat) bzw. /gfs ins Inventar → Minus verrechnen
+				if (!menuInWindow) booker.book(defaultSource(c.item(), c.sack()), bookKey(c.item()), c.delta());
 				continue;
 			}
-			if (!active) continue;
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
 			if (n > 0) gain(c.item(), n, defaultSource(c.item(), c.sack()), now);
 		}
@@ -133,6 +153,7 @@ public final class ItemFlow {
 	 * @param menuTitle Titel des Menüs (für Sack-Menü)
 	 */
 	public void onInventory(Map<String, Long> counts, boolean menuOpen, String menuTitle, long now) {
+		if (menuOpen) lastMenuAt = now;
 		if (base == null) {
 			base = counts;
 			return;

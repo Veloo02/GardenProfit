@@ -39,8 +39,25 @@ public final class SackChangeParser {
 		return out;
 	}
 
-	/** Zählt dieser Sack (Muster {@code trackedSack})? */
+	/** Zählt dieser Sack (Muster {@code trackedSack})? Mehrere Sacks „A, B“: einer reicht. */
 	public static boolean tracked(String sack) {
-		return sack != null && Patterns.get("trackedSack").matcher(sack).matches();
+		return any(sack, "trackedSack");
+	}
+
+	/** Agronomy Sack (auch „Enchanted Agronomy Sack“) → Farming. */
+	public static boolean farming(String sack) {
+		return any(sack, "farmingSack");
+	}
+
+	private static boolean any(String sack, String pattern) {
+		if (sack == null) return false;
+		for (String part : sack.split(",")) if (Patterns.get(pattern).matcher(part.strip()).matches()) return true;
+		return false;
+	}
+
+	/** „(Last 28s.)“ am Ende der Chatzeile → 28 000 ms; sonst 30 s. */
+	public static long windowMs(String clean) {
+		var m = clean == null ? null : Patterns.get("sackWindow").matcher(clean);
+		return m != null && m.matches() ? Long.parseLong(m.group("s")) * 1000 : 30_000;
 	}
 }

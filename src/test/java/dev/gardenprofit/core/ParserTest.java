@@ -256,5 +256,14 @@ class ParserTest {
 		assertTrue(SackChangeParser.tracked("Vinyl Sack"));
 		assertTrue(SackChangeParser.tracked("Garden Sack"));
 		assertFalse(SackChangeParser.tracked("Bait Sack"));
+		assertTrue(SackChangeParser.tracked("Agronomy Sack, Agronomy Sack"));
+		assertTrue(SackChangeParser.tracked("Enchanted Agronomy Sack"));
+		assertTrue(SackChangeParser.farming("Enchanted Agronomy Sack"));
+		assertFalse(SackChangeParser.farming("Garden Sack"));
+		// Hypixel-Störcodes in der Sidebar (Dump 20.12.)
+		var info = SidebarParser.parse(List.of(" §7 §aPlot §7- §y§b11 §6", "Purse: §61,309,7§w§655,485", "Brass: §c9,155§u"));
+		assertEquals("11", info.plot());
+		assertEquals(1_309_755_485L, info.purse());
+		assertEquals(9_155, info.brass());
 	}
 }

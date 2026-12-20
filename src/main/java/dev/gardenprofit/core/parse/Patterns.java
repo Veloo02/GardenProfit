@@ -40,7 +40,10 @@ public final class Patterns {
 		DEFAULTS.put("sackMessage", "[^\\w\\[]*\\[Sacks\\] .*");
 		DEFAULTS.put("sackLine", "(?<amount>[+-][\\d,]+) (?<item>.+) \\((?<sack>.+? Sack)\\)");
 		// Sacks, deren Zugänge zählen (Nutzer 20.12.: alles Wichtige liegt in Agronomy-, Vinyl- und Garden-Sack)
-		DEFAULTS.put("trackedSack", "(?:Agronomy|Vinyl|Garden) Sack");
+		// Hypixel schreibt „(Agronomy Sack, Agronomy Sack)“ bzw. „(Enchanted Agronomy Sack)“ – geprüft wird jeder Teil
+		DEFAULTS.put("trackedSack", "(?:Enchanted )?(?:Agronomy|Vinyl|Garden) Sack");
+		DEFAULTS.put("farmingSack", "(?:Enchanted )?Agronomy Sack");
+		DEFAULTS.put("sackWindow", ".*\\(Last (?<s>\\d+)s\\.\\)\\s*");
 		// Menü, in dem man Items zwischen Inventar und Sack verschiebt
 		DEFAULTS.put("sackMenu", ".*Sacks?(?: \\(.*\\))?");
 		// G13 Buff

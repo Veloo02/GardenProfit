@@ -292,12 +292,17 @@ public final class GardenTracker {
 
 	/** G12 Sack-Meldung. */
 	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long now) {
+		onSack(changes, 30_000, now);
+	}
+
+	/** G12 mit Zeitraum aus „(Last 28s.)“. */
+	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long windowMs, long now) {
 		if (changes.stream().anyMatch(c -> dev.gardenprofit.core.parse.SackChangeParser.tracked(c.sack()))) {
 			lastSackAt = now;
 			sackMessages++;
 			cropBuffer.removeIf(c -> c.at() <= now); // diese Crops stehen in der Sack-Meldung
 		}
-		flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, now);
+		flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, windowMs, now);
 	}
 
 	/** Eigenes Inventar nach Anzeigenamen (für Sack-Items, die ins Inventar gehen). */
