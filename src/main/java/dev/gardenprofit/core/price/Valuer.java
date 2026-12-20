@@ -18,7 +18,8 @@ public final class Valuer {
 	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
 	static final java.util.Map<String, Double> FIXED = java.util.Map.of(
 			"quickdraw chip", 25_000.0, "quickdraw_garden_chip", 25_000.0,
-			"slug (epic)", 500_000.0, "slug (legendary)", 5_000_000.0);
+			"slug", 250_000.0); // Slug-Pet droppt nur noch Common
+
 
 	private final PriceSource source;
 	public PriceMode mode = PriceMode.SELL_OFFER;
