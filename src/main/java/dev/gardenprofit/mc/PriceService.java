@@ -158,11 +158,16 @@ public final class PriceService implements PriceSource {
 			}
 			JsonObject products = JsonParser.parseString(bz.get(15, TimeUnit.SECONDS)).getAsJsonObject().getAsJsonObject("products");
 			for (Map.Entry<String, JsonElement> e : products.entrySet()) {
-				JsonObject qs = e.getValue().getAsJsonObject().getAsJsonObject("quick_status");
+				JsonObject product = e.getValue().getAsJsonObject();
+				JsonObject qs = product.getAsJsonObject("quick_status");
 				if (qs == null) continue;
-				// Hypixel: buyPrice = niedrigstes Verkaufsangebot (Sell Offer, zugleich Instant Buy), sellPrice = höchste Kauforder (Instant Sell)
-				double offer = qs.has("buyPrice") ? qs.get("buyPrice").getAsDouble() : Double.NaN;
-				double instant = qs.has("sellPrice") ? qs.get("sellPrice").getAsDouble() : Double.NaN;
+				// Orderbuch statt quick_status (Nutzer 20.12.: Werte immer etwas daneben, z. B. Cropie 24.164 statt 25.001):
+				// quick_status ist ein Mittel über die obersten 2 % – „Sell Sacks Now“ nimmt die beste echte Order.
+				// sell_summary = Kauforders (Instant Sell, höchste zuerst), buy_summary = Verkaufsangebote (niedrigste zuerst)
+				double offer = top(product, "buy_summary");
+				double instant = top(product, "sell_summary");
+				if (!(offer > 0) && qs.has("buyPrice")) offer = qs.get("buyPrice").getAsDouble();
+				if (!(instant > 0) && qs.has("sellPrice")) instant = qs.get("sellPrice").getAsDouble();
 				double[] a = raw.computeIfAbsent(e.getKey(), k -> new double[]{Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN});
 				a[0] = offer;
 				a[1] = instant;
@@ -191,6 +196,17 @@ public final class PriceService implements PriceSource {
 				errorLogged = true;
 				GardenProfit.LOG.warn("Preis-Update fehlgeschlagen (weitere Fehler werden nicht geloggt): {}", e.toString());
 			}
+		}
+	}
+
+	/** Erster Eintrag einer Orderliste (pricePerUnit) oder NaN. */
+	private static double top(JsonObject product, String list) {
+		try {
+			var arr = product.getAsJsonArray(list);
+			if (arr == null || arr.isEmpty()) return Double.NaN;
+			return arr.get(0).getAsJsonObject().get("pricePerUnit").getAsDouble();
+		} catch (Exception ex) {
+			return Double.NaN;
 		}
 	}
 
