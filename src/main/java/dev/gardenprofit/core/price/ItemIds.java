@@ -16,6 +16,8 @@ public final class ItemIds {
 	private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+?)\\s+([0-9]+|[IVXLC]+)\\)$");
 	/** Visitor/Contest-Form: „Turbo-Cacti I Book“, „Dedication IV Book“. */
 	private static final Pattern NAME_BOOK = Pattern.compile("^(.+?)\\s+([0-9]+|[IVX]+) Book$");
+	/** Pest-Drop/Bazaar ohne „Book“: „Pesterminator I“ (Nutzer 20.12.: zum Instant-Sell-Preis). */
+	private static final Pattern BARE_BOOK = Pattern.compile("^(Pesterminator)\\s+([IVX]+)$");
 	private static final Pattern GEM = Pattern.compile("^(Rough|Flawed|Fine|Flawless|Perfect) ([A-Za-z]+) Gemstone$");
 	private static final Pattern RUNE = Pattern.compile("^(?:◆\\s*)?(.+? Rune)\\s+([0-9]+|[IVX]+)$");
 	private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -49,6 +51,7 @@ public final class ItemIds {
 		String n = canonical(name);
 		Matcher b = BOOK.matcher(n);
 		if (!b.matches()) b = NAME_BOOK.matcher(n);
+		if (!b.matches()) b = BARE_BOOK.matcher(n);
 		if (b.matches()) {
 			int lvl = level(b.group(2));
 			if (lvl < 1) return Optional.empty();

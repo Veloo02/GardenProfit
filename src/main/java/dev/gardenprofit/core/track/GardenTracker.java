@@ -128,6 +128,11 @@ public final class GardenTracker {
 	}
 
 	/** Buchung aus {@link ItemFlow}: auch negativ (Item im Inventar verbraucht/weggeworfen). */
+	/** Composter-Menü offen (für das Fuel-Fenster). */
+	public boolean composterOpen() {
+		return flow.composterOpen();
+	}
+
 	private void itemBooking(Source s, String item, long amount) {
 		if (s.cost) {
 			// Composter: Input zum Verkaufswert (war vorher Profit), Fuel zum Kaufpreis

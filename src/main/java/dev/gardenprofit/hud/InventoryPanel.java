@@ -40,7 +40,8 @@ public final class InventoryPanel {
 				BUTTONS.clear();
 				try {
 					if (!visible()) return;
-					ProfitPanel.draw(g, mc.font, GardenProfit.config(), (s.width - INVENTORY_WIDTH) / 2 - 4);
+					// gleiche Stelle wie im HUD (Nutzer 20.12.: Panel sprang beim Öffnen des Inventars)
+					ProfitPanel.draw(g, mc.font, GardenProfit.config());
 					buttons(g, mc.font);
 					for (ProfitPanel.Row r : ProfitPanel.ROWS) {
 						if (mx >= r.x1() && mx < r.x2() && my >= r.y1() && my < r.y2()) {
@@ -68,6 +69,51 @@ public final class InventoryPanel {
 		});
 	}
 
+	/** Fuel-Vergleich als eigenes Fenster links neben dem Composter-Menü (Nutzerwunsch 20.12.). */
+	public static void registerComposter() {
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) || screen instanceof InventoryScreen) return;
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+				try {
+					String title = dev.gardenprofit.core.text.Text.clean(s.getTitle().getString());
+					boolean composter = dev.gardenprofit.core.parse.Patterns.get("composterMenu").matcher(title).matches()
+							|| GardenProfit.tracker().composterOpen();
+					if (!composter) return;
+					List<String> lines = new java.util.ArrayList<>();
+					lines.add("§e§lCheapest Fuel §8(per 1k fuel)");
+					lines.addAll(PanelLines.fuelLines(GardenProfit.tracker().valuer()));
+					fuelBox(g, mc.font, lines, s.width, s.height);
+				} catch (Exception e) {
+					if (!errorLogged) {
+						errorLogged = true;
+						GardenProfit.LOG.warn("Fehler beim Fuel-Fenster (weitere werden nicht geloggt)", e);
+					}
+				}
+			});
+		});
+	}
+
+	/** Kasten im Panel-Stil links neben dem Menü (Kisten-Menü 176 breit, bis 222 hoch). */
+	private static void fuelBox(GuiGraphicsExtractor g, Font font, List<String> lines, int sw, int sh) {
+		int w = 0;
+		for (String l : lines) w = Math.max(w, font.width(l));
+		int lineH = font.lineHeight + 1, bw = w + 8, bh = lines.size() * lineH + 6;
+		int left = (sw - INVENTORY_WIDTH) / 2 - 4;
+		float s = bw > left ? Math.max(0.5f, left / (float) bw) : 1f;
+		int x = Math.max(0, Math.round(left - bw * s)), y = Math.max(4, (sh - 222) / 2);
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(s, s);
+		g.fill(0, 0, bw, bh, 0xF01E1E1E);
+		g.fill(0, bh - 1, bw, bh, 0xFF55FF55);
+		int ly = 3;
+		for (int i = 0; i < lines.size(); i++) {
+			g.text(font, lines.get(i), 4, ly, 0xFFFFFFFF, true);
+			ly += lineH + (i == 0 ? 2 : 0);
+		}
+		g.pose().popMatrix();
+	}
+
 	/** Top-N-Posten im Hover. */
 	private static final int TOP = 10;
 
@@ -76,10 +122,13 @@ public final class InventoryPanel {
 		int w = 0;
 		for (String l : lines) w = Math.max(w, font.width(l));
 		int lineH = font.lineHeight + 1, bw = w + 8, bh = lines.size() * lineH + 4;
-		// das Spielermodell im Inventar würde über den Tooltip gezeichnet → links davon bleiben
-		int invLeft = (sw - INVENTORY_WIDTH) / 2 - 2;
-		float s = bw > invLeft ? Math.max(0.5f, invLeft / (float) bw) : 1f;
-		int x = Math.max(0, Math.min(mx + 12, Math.round(invLeft - bw * s)));
+		// das Spielermodell im Inventar würde über den Tooltip gezeichnet → neben dem Inventar bleiben (Seite der Maus)
+		int invLeft = (sw - INVENTORY_WIDTH) / 2 - 2, invRight = (sw + INVENTORY_WIDTH) / 2 + 2;
+		boolean right = mx >= sw / 2;
+		int room = right ? sw - invRight : invLeft;
+		float s = bw > room ? Math.max(0.5f, room / (float) bw) : 1f;
+		int x = right ? Math.max(invRight, Math.min(mx + 12, Math.round(sw - bw * s)))
+				: Math.max(0, Math.min(mx + 12, Math.round(invLeft - bw * s)));
 		int y = Math.max(0, Math.min(my + 10, Math.round(sh - bh * s)));
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);

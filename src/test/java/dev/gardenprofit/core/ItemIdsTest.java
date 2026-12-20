@@ -33,4 +33,11 @@ class ItemIdsTest {
 		assertEquals(Optional.empty(), ItemIds.guessId("Jacob's Ticket"));
 		assertEquals("Overclocker 3000", ItemIds.canonical("Overclocker 3000"));
 	}
+
+	@Test
+	void pesterminatorBook() {
+		// Nutzer 20.12.: Pesterminator-Buch zum Instant-Sell-Preis (Bazaar „Sold 1x Pesterminator I“)
+		org.junit.jupiter.api.Assertions.assertEquals("ENCHANTMENT_PESTERMINATOR_1",
+				dev.gardenprofit.core.price.ItemIds.guessId("Pesterminator I").orElse(""));
+	}
 }

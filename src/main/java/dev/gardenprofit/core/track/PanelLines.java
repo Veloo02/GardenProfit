@@ -32,33 +32,30 @@ public final class PanelLines {
 		if (src != null) src.add(null);
 		double pending = simulating ? 0 : t.pendingFarming(); // vorläufig, bis die Sack-Meldung kommt
 		for (Source s : Source.values()) {
-			// Bountiful steckt in der Farming-Zeile (Nutzerwunsch 20.12.), Aufschlüsselung im Hover
-			if (s == Source.BOUNTIFUL) continue;
-			boolean bountiful = s == Source.FARMING && st.on(Source.BOUNTIFUL);
-			if (!st.on(s) && !bountiful) continue;
-			double val = (st.on(s) ? rows.value(s, v) : 0) + (s == Source.FARMING ? pending : 0)
-					+ (bountiful ? rows.value(Source.BOUNTIFUL, v) : 0);
-			long n = rows.count(s);
-			if (!s.cost) {
-				if (Math.round(val) == 0) continue;
-				String extra = switch (s) {
-					case PESTS -> n > 0 ? " §8(" + n + (n == 1 ? " kill)" : " kills)") : "";
-					case VISITORS -> n > 0 ? " §8(" + n + ")" : "";
-					default -> "";
-				};
-				// Zähler links beim Namen, Wert rechtsbündig wie alle anderen (Nutzerwunsch 20.12.)
-				out.add("§a" + s.label + extra + "§7: §a" + Fmt.shortNumber(val)); // Einnahmen grün, Ausgaben rot (Nutzerwunsch)
-				if (src != null) src.add(s);
-			} else if (s == Source.COMPOSTER_INPUT) {
-				if (val > 0) {
-					out.add("§cComposter input§7: §c-" + Fmt.shortNumber(val));
-					if (src != null) src.add(s);
-				}
-			} else if (n > 0) {
-				// Anzahl links, Kosten rechtsbündig (wie Pests/Visitors)
-				out.add("§c" + s.label + " §8(" + n + ")§7: §c-" + Fmt.shortNumber(val)); // Ausgaben rot (Nutzerwunsch)
-				if (src != null) src.add(s);
+			// eine Zeile je Quelle: Einnahmen minus Ausgaben (Farming+Bountiful, Pests+Sprays, Visitors+Items,
+			// Composter+Input+Fuel; Nutzerwunsch 20.12.), grün ab 0, rot darunter; Aufteilung im Hover
+			if (s.head() != s) continue;
+			double inc = s == Source.FARMING ? pending : 0, cost = 0;
+			boolean any = s == Source.FARMING && pending > 0;
+			for (Source m : Source.values()) {
+				if (m.head() != s || !st.on(m)) continue;
+				double val = rows.value(m, v);
+				if (m.cost) cost += val;
+				else inc += val;
+				any |= rows.has(m);
 			}
+			if (!any || (Math.round(inc) == 0 && Math.round(cost) == 0)) continue;
+			double net = inc - cost;
+			long n = rows.count(s);
+			String extra = switch (s) {
+				case PESTS -> n > 0 ? " §8(" + n + (n == 1 ? " kill)" : " kills)") : "";
+				case VISITORS, CONSUMABLES -> n > 0 ? " §8(" + n + ")" : "";
+				default -> "";
+			};
+			String c = net < -0.5 ? "§c" : "§a";
+			// Zähler links beim Namen, Wert rechtsbündig wie alle anderen (Nutzerwunsch 20.12.)
+			out.add(c + s.label + extra + "§7: " + c + (net < -0.5 ? "-" + Fmt.shortNumber(-net) : Fmt.shortNumber(net)));
+			if (src != null) src.add(s);
 		}
 		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
 		double profit = session.profit(v, st::on) + pending;
@@ -79,20 +76,52 @@ public final class PanelLines {
 	}
 
 	/** Hover im Inventar: die größten Posten einer Quelle (wie das Panel: Session bzw. Total laut E9). */
-	public static List<String> tooltip(GardenTracker t, Source s, boolean simulating, int max) {
+	public static List<String> tooltip(GardenTracker t, Source row, boolean simulating, int max) {
+		Source s = row.head();
 		Valuer v = t.valuer();
-		Ledger l = t.settings().rowsShowTotal && !simulating ? t.sessions().total() : t.sessions().session();
-		List<Ledger.Line> items = new ArrayList<>(t.settings().on(s) ? l.breakdown(s, v) : List.of());
-		if (s == Source.FARMING && t.settings().on(Source.BOUNTIFUL)) {
-			// Bountiful-Coins als eigener Posten in der Farming-Liste
-			double b = l.value(Source.BOUNTIFUL, v);
-			if (Math.round(b) != 0) items.add(new Ledger.Line(Source.BOUNTIFUL, "Bountiful", 0, b, true));
-			items.sort(java.util.Comparator.comparingDouble((Ledger.Line x) -> -x.coins()));
+		Settings st = t.settings();
+		Ledger l = st.rowsShowTotal && !simulating ? t.sessions().total() : t.sessions().session();
+		List<Ledger.Line> income = new ArrayList<>(), costs = new ArrayList<>();
+		for (Source m : Source.values()) {
+			if (m.head() != s || !st.on(m)) continue;
+			if (m == Source.BOUNTIFUL) {
+				// Bountiful-Coins als eigener Posten in der Farming-Liste
+				double b = l.value(Source.BOUNTIFUL, v);
+				if (Math.round(b) != 0) income.add(new Ledger.Line(Source.BOUNTIFUL, "Bountiful", 0, b, true));
+				continue;
+			}
+			(m.cost ? costs : income).addAll(l.breakdown(m, v));
 		}
+		java.util.Comparator<Ledger.Line> big = java.util.Comparator.comparingDouble((Ledger.Line x) -> -x.coins());
+		income.sort(big);
+		costs.sort(big);
 		List<String> out = new ArrayList<>();
 		out.add((s.cost ? "§c" : "§a") + s.label + " §8(" + (l == t.sessions().total() ? "total" : "session") + ")");
 		if (s == Source.FARMING && !simulating && t.pendingFarming() > 0)
 			out.add("§7Pending (sack update): §6" + Fmt.shortNumber(t.pendingFarming()));
+		boolean split = !costs.isEmpty() && !s.cost;
+		if (split) {
+			double sum = 0;
+			for (Ledger.Line x : income) sum += x.coins();
+			out.add("§aProfit: §a" + Fmt.shortNumber(sum));
+		}
+		lines(out, income, v, false, max);
+		if (split) {
+			double sum = 0;
+			for (Ledger.Line x : costs) sum += x.coins();
+			out.add("§cCosts: §c-" + Fmt.shortNumber(sum));
+		}
+		lines(out, costs, v, true, split ? Math.max(3, max / 2) : max);
+		if (income.isEmpty() && costs.isEmpty()) out.add("§8Nothing yet");
+		if (s == Source.COMPOSTER) {
+			// Welches Fuel ist am günstigsten zu kaufen? (Nutzerwunsch 20.12.)
+			out.add("§eCheapest fuel §8(Instant Buy, per 1k fuel)");
+			out.addAll(fuelLines(v));
+		}
+		return out;
+	}
+
+	private static void lines(List<String> out, List<Ledger.Line> items, Valuer v, boolean cost, int max) {
 		for (int i = 0; i < Math.min(max, items.size()); i++) {
 			Ledger.Line line = items.get(i);
 			if (line.item() == null) {
@@ -103,18 +132,18 @@ public final class PanelLines {
 				out.add("§7Bountiful coins: §6" + Fmt.shortNumber(line.coins()));
 				continue;
 			}
-			out.add("§7" + Fmt.grouped(line.amount()) + "x §f" + v.displayName(line.item()) + "§7: " + (s.cost ? "§c-" : "§6")
+			out.add("§7" + Fmt.grouped(line.amount()) + "x §f" + v.displayName(line.item()) + "§7: " + (cost ? "§c-" : "§6")
 					+ Fmt.shortNumber(line.coins()) + (line.known() ? "" : " §c?"));
 		}
 		if (items.size() > max) out.add("§8+" + (items.size() - max) + " more – /gp breakdown");
-		if (items.isEmpty()) out.add("§8Nothing yet");
-		if (s == Source.COMPOSTER || s == Source.COMPOSTER_INPUT || s == Source.COMPOSTER_FUEL) {
-			// Welches Fuel ist am günstigsten zu kaufen? (Nutzerwunsch 20.12.)
-			out.add("§eCheapest fuel §8(Instant Buy, per 1k fuel)");
-			for (Valuer.FuelPrice f : v.fuelRanking())
-				out.add("§7" + f.item() + " §8(" + Fmt.shortNumber(f.fuel()) + ")§7: "
-						+ (Double.isNaN(f.per1k()) ? "§8no Bazaar price" : "§6" + Fmt.shortNumber(f.per1k()) + " §8@ " + Fmt.shortNumber(f.price())));
-		}
+	}
+
+	/** Fuel-Vergleich, günstigstes zuerst (Hover und Fenster am Composter). */
+	public static List<String> fuelLines(Valuer v) {
+		List<String> out = new ArrayList<>();
+		for (Valuer.FuelPrice f : v.fuelRanking())
+			out.add("§7" + f.item() + " §8(" + Fmt.shortNumber(f.fuel()) + ")§7: "
+					+ (Double.isNaN(f.per1k()) ? "§8no Bazaar price" : "§6" + Fmt.shortNumber(f.per1k()) + " §8@ " + Fmt.shortNumber(f.price())));
 		return out;
 	}
 

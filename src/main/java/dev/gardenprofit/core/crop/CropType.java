@@ -55,6 +55,27 @@ public enum CropType {
 			"enchanted red mushroom", "enchanted brown mushroom", "enchanted red mushroom block",
 			"enchanted brown mushroom block");
 
+	/**
+	 * Zweite Pressstufe → Zutat (klein geschrieben). Der Enchanted Agronomy Sack presst auch selbst weiter
+	 * (Dump 20.12.: +2 Enchanted Baked Potato, -320 Enchanted Potato aus Pest-Drops).
+	 */
+	public static final Map<String, String> SECOND_TIER = Map.ofEntries(
+			Map.entry("enchanted baked potato", "enchanted potato"),
+			Map.entry("enchanted golden carrot", "enchanted carrot"),
+			Map.entry("mutant nether wart", "enchanted nether wart"),
+			Map.entry("polished pumpkin", "enchanted pumpkin"),
+			Map.entry("enchanted melon block", "enchanted melon slice"),
+			Map.entry("enchanted cookie", "enchanted cocoa beans"),
+			Map.entry("enchanted sugar cane", "enchanted sugar"),
+			Map.entry("enchanted cactus", "enchanted cactus green"),
+			Map.entry("compacted sunflower", "enchanted sunflower"),
+			Map.entry("compacted moonflower", "enchanted moonflower"),
+			Map.entry("compacted wild rose", "enchanted wild rose"),
+			Map.entry("enchanted red mushroom block", "enchanted red mushroom"),
+			Map.entry("enchanted brown mushroom block", "enchanted brown mushroom"),
+			Map.entry("tightly-tied hay bale", "enchanted hay bale"),
+			Map.entry("box of seeds", "enchanted seeds"));
+
 	/** Crop oder gepresstes Farming-Item? */
 	public static boolean isFarmItem(String name) {
 		return name != null && (byLabel(name) != null || FARM_ITEMS.contains(name.toLowerCase(java.util.Locale.ROOT)));

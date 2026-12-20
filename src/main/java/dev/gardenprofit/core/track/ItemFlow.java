@@ -130,6 +130,11 @@ public final class ItemFlow {
 		else menus.addLast(new MenuSpan(MenuKind.COMPOSTER, now - 5_000, now));
 	}
 
+	/** Composter-Menü gerade offen (Titel oder Chat „Added … to the composter!“). */
+	public boolean composterOpen() {
+		return menuWasOpen && openKind == MenuKind.COMPOSTER;
+	}
+
 	static boolean isCompost(String item) {
 		return item != null && (item.equalsIgnoreCase("Compost") || item.equalsIgnoreCase("COMPOST"));
 	}
@@ -204,9 +209,28 @@ public final class ItemFlow {
 			if (from != null && c.delta() > 0 && SackChangeParser.tracked(c.sack()))
 				compacted.merge(from, c.delta() * from.enchantedFactor, Long::sum);
 		}
+		// Zweite Pressstufe im Sack (+2 Enchanted Baked Potato, -320 Enchanted Potato): reines Umwandeln von schon
+		// gezählten Items → beide Zeilen auslassen (sonst Minus bei Farming und Plus mit falscher Quelle). Nicht beim Supercraft.
+		boolean craftedNow = supercraftAt >= now - windowMs - 5_000;
+		Set<String> converted = new HashSet<>();
+		if (!craftedNow) {
+			Set<String> plus = new HashSet<>(), minus = new HashSet<>();
+			for (Change c : changes) {
+				if (!SackChangeParser.tracked(c.sack())) continue;
+				(c.delta() > 0 ? plus : minus).add(norm(c.item()));
+			}
+			for (String p : plus) {
+				String from = CropType.SECOND_TIER.get(p);
+				if (from != null && minus.contains(from)) {
+					converted.add(p + "+");
+					converted.add(from + "-");
+				}
+			}
+		}
 		for (Change c : changes) {
 			if (!SackChangeParser.tracked(c.sack())) continue;
 			known.put(norm(c.item()), c.sack());
+			if (converted.contains(norm(c.item()) + (c.delta() > 0 ? "+" : "-"))) continue;
 			if (!active) continue;
 			if (c.delta() < 0) {
 				// Sack presst selbst (-640 Wheat, +4 Enchanted Wheat) bzw. /gfs ins Inventar → Minus verrechnen

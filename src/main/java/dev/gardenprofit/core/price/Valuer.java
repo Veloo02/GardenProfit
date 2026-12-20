@@ -33,6 +33,8 @@ public final class Valuer {
 			java.util.Map.entry("rarefinder_garden_chip", 1_000_000.0),
 			java.util.Map.entry("beady eyes", 25_000.0),
 			java.util.Map.entry("beady_eyes", 25_000.0),
+			java.util.Map.entry("mantid claw", 75_000.0), // Nutzer 20.12.
+			java.util.Map.entry("locust larva", 0.0), // Nutzer 20.12.: nicht reinrechnen
 			java.util.Map.entry("biofuel", 2_500.0), // NPC, Visitor-Belohnung (Nutzer 20.12.: BIN 220k falsch)
 			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 

@@ -47,6 +47,7 @@ public class GardenProfitClient implements ClientModInitializer {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), ProfitPanel::render);
 		ChatHook.register();
 		dev.gardenprofit.hud.InventoryPanel.register();
+		dev.gardenprofit.hud.InventoryPanel.registerComposter();
 		ClientTickEvents.END_CLIENT_TICK.register(GardenProfitClient::onTick);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> GardenProfitCommand.register(dispatcher));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> guard("Join", GardenProfitClient::worldChanged)));

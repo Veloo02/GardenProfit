@@ -23,6 +23,17 @@ public enum Source {
 		this.cost = cost;
 	}
 
+	/** Panel-Zeile, in der die Quelle steht (Nutzerwunsch 20.12.: Einnahme und Ausgabe einer Quelle in einer Zeile). */
+	public Source head() {
+		return switch (this) {
+			case BOUNTIFUL -> FARMING;
+			case SPRAYS -> PESTS;
+			case VISITOR_ITEMS -> VISITORS;
+			case COMPOSTER_INPUT, COMPOSTER_FUEL -> COMPOSTER;
+			default -> this;
+		};
+	}
+
 	/** Zu welcher Einnahmequelle eine Kostenart gehört (für „Quelle aus“ = auch Kosten aus). Sprays/Consumables: keine. */
 	public Source parent() {
 		return switch (this) {

@@ -147,8 +147,8 @@ class TrackerTest {
 
 	@Test
 	void killsLeftValueRight() {
-		prices.put("Mantid Claw", 1_000);
-		t.sessions().session().addIncome(Source.PESTS, "Mantid Claw", 2, t.valuer());
+		prices.put("Squash Item", 1_000);
+		t.sessions().session().addIncome(Source.PESTS, "Squash Item", 2, t.valuer());
 		t.sessions().session().count(Source.PESTS, 26);
 		String row = PanelLines.build(t, false).stream().map(Text::clean).filter(l -> l.startsWith("Pests")).findFirst().orElseThrow();
 		assertEquals("Pests (26 kills): 2k", row);
@@ -485,6 +485,42 @@ class TrackerTest {
 		assertEquals(62, amount(Source.COMPOSTER, "Compost")); // nicht doppelt
 		assertEquals(0, amount(Source.PESTS, "Compost"));
 		assertEquals(310_000, session().value(Source.COMPOSTER, t.valuer()), 1e-6);
+	}
+
+	@Test
+	void sackSecondTierFromPestDropsIsNoFarmingLoss() {
+		// Dump 0.2.27: Pest-Drop Enchanted Potato, Sack presst selbst zu Enchanted Baked Potato → Farming zeigte -320
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onChat("You received 302x Enchanted Potato for killing a Locust!", now);
+		t.onSack(List.of(ch("Enchanted Baked Potato", 1, "Enchanted Agronomy Sack"), ch("Enchanted Potato", 302, "Enchanted Agronomy Sack"),
+				ch("Enchanted Potato", -160, "Enchanted Agronomy Sack")), 5_000, now + 5_000);
+		t.tick(now + 200_000);
+		assertEquals(302, amount(Source.PESTS, "Enchanted Potato"));
+		assertEquals(0, amount(Source.FARMING, "Enchanted Potato"));
+		assertEquals(0, amount(Source.FARMING, "Enchanted Baked Potato"));
+		assertEquals(0, amount(Source.PESTS, "Enchanted Baked Potato"));
+	}
+
+	@Test
+	void netRowsGreenOrRed() {
+		prices.put("Brass Item", 1_000);
+		t.sessions().session().addIncome(Source.VISITORS, "Brass Item", 10, t.valuer());
+		t.sessions().session().count(Source.VISITORS, 2);
+		t.sessions().session().addCost(Source.VISITOR_ITEMS, "Compost", 3, 1_000);
+		t.sessions().session().addCost(Source.COMPOSTER_FUEL, "Oil Barrel", 2, 1_000);
+		List<String> lines = PanelLines.build(t, false);
+		assertTrue(lines.contains("§aVisitors §8(2)§7: §a7k"), lines.toString());
+		assertTrue(lines.contains("§cComposter§7: §c-2k"), lines.toString());
+		assertTrue(lines.stream().noneMatch(l -> l.contains("Visitor items") || l.contains("Composter fuel")));
+		List<String> tip = PanelLines.tooltip(t, Source.VISITORS, false, 10).stream().map(Text::clean).toList();
+		assertTrue(tip.contains("Profit: 10k") && tip.contains("Costs: -3k"), tip.toString());
+	}
+
+	@Test
+	void mantidClawAndLocustLarva() {
+		prices.put("Mantid Claw", 59_000).put("Locust Larva", 27_000);
+		assertEquals(75_000, t.valuer().income("Mantid Claw"), 1e-9);
+		assertEquals(0, t.valuer().income("Locust Larva"), 1e-9);
 	}
 
 	@Test
