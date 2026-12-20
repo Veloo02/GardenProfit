@@ -523,6 +523,7 @@ class TrackerTest {
 		assertEquals(75_000, t.valuer().income("Mantid Claw"), 1e-9);
 		assertEquals(0, t.valuer().income("Locust Larva"), 1e-9);
 		assertEquals(50_000, t.valuer().income("Squeaky Toy"), 1e-9);
+		assertEquals(250_000, t.valuer().income("Wriggling Larva"), 1e-9);
 	}
 
 	@Test
