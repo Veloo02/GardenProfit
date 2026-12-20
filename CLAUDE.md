@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.32) – ZUERST LESEN
+## Stand (20.12.2026, 0.2.33) – ZUERST LESEN
 - **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **95 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.33 (Nutzerwunsch):** Uptime in der Titelzeile hellblau (`§b`, wie „Pest Cooldown“), STOPPED/AFK-Farben bleiben.
 - **0.2.32 (Nutzerwunsch + Screenshot):** „Profit Per Hour“ steht jetzt über „Session Profit“ (Haarlinie über Per Hour). Medaillen zeigten „0 ?“: Chip heißt am Bazaar „Mechamind Chip“ → `Valuer.MEDAL_ITEM = MECHAMIND_GARDEN_CHIP` (NEU-REPO). Buch-IDs ohne Namen in der Preisliste → „Turbo-Wheat I“ (`Valuer.bookDisplay`).
 - **0.2.31 (Nutzerwunsch):** Pesterminator-Buch zählt nur noch beim Bazaar-Verkauf („[Bazaar] Sold 1x Pesterminator I for 3,373 coins!“, Format aus Dump) zum echten Erlös (`Ledger.addSold`/`sold`, gilt auch außerhalb der Garden), nicht mehr aus Drop/Inventar. „Cheapest fuel“ aus dem Composter-Hover entfernt (nur noch Fenster am Composter-Menü).
 - **0.2.30 (Nutzerwunsch):** Squeaky Toy fest 50k (NPC, `Valuer.FIXED`), auch im Inventar gezählt (`ItemFlow.ALWAYS` → Pests).

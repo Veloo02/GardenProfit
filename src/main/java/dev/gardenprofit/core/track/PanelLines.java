@@ -71,9 +71,10 @@ public final class PanelLines {
 	/** Rechts in der Titelzeile: aktive Zeit, dazu STOPPED bzw. AFK (wie das Session-Panel in BlazeUtils). */
 	public static String uptime(GardenTracker t, boolean simulating, long now) {
 		long ms = t.sessions().session().activeMs;
-		if (t.stopped()) return "§cSTOPPED  §7" + Fmt.duration(ms);
-		if (!simulating && t.inGarden() && t.afk(now)) return "§6AFK  §7" + Fmt.duration(ms);
-		return "§7" + Fmt.duration(ms);
+		// Zeit hellblau wie „Pest Cooldown: 1m 29s“ (Nutzerwunsch 20.12.)
+		if (t.stopped()) return "§cSTOPPED  §b" + Fmt.duration(ms);
+		if (!simulating && t.inGarden() && t.afk(now)) return "§6AFK  §b" + Fmt.duration(ms);
+		return "§b" + Fmt.duration(ms);
 	}
 
 	/** Hover im Inventar: die größten Posten einer Quelle (wie das Panel: Session bzw. Total laut E9). */
