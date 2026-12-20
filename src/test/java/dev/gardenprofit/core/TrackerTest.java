@@ -55,8 +55,8 @@ class TrackerTest {
 	void pestDropsAndKills() {
 		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
 		t.onChat("You received 1x Overclocker 3000 for killing a Beetle!", now);
-		assertEquals(0, amount(Source.PESTS, "Enchanted Potato")); // wartet auf Sack-Meldung
-		t.tick(now + ItemFlow.EXPECT_MS + 1); // keine kam → aus dem Chat
+		assertEquals(7, amount(Source.PESTS, "Enchanted Potato")); // sofort, ohne auf die Sack-Meldung zu warten
+		t.tick(now + ItemFlow.EXPECT_MS + 1);
 		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
 		assertEquals(1, amount(Source.PESTS, "Overclocker 3000"));
 		assertEquals(1, session().count(Source.PESTS));
@@ -121,6 +121,19 @@ class TrackerTest {
 		t.tick(now + 1_000 + GardenTracker.CROP_WAIT_MS);
 		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
 		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void farmingShownImmediatelyAsEstimate() {
+		prices.put("POTATO_ITEM", 3);
+		t.onSack(List.of(ch("Potato", 1, "Agronomy Sack")), now); // Sack-Meldungen kommen
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now + 100);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_001_000, false, false, now + 1_000);
+		assertEquals(3_000, t.pendingFarming(), 1e-9);
+		assertTrue(dev.gardenprofit.core.track.PanelLines.build(t, false).stream().anyMatch(l -> l.contains("Farming") && l.contains("3k")));
+		t.onSack(List.of(ch("Potato", 1_000, "Agronomy Sack")), 28_000, now + 20_000);
+		assertEquals(0, t.pendingFarming(), 1e-9); // jetzt echt gebucht, Schätzung weg
+		assertEquals(1_001, amount(Source.FARMING, "POTATO_ITEM"));
 	}
 
 	@Test

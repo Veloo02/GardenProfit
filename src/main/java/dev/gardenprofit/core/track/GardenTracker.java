@@ -178,7 +178,9 @@ public final class GardenTracker {
 		Optional<PestParser.Drop> drop = PestParser.drop(clean);
 		if (drop.isPresent()) {
 			PestParser.Drop d = drop.get();
-			flow.expect(Source.PESTS, d.item(), d.amount(), true, now);
+			// sofort buchen (kein Warten auf die Sack-Meldung); der spätere Sack-Zugang wird nur noch verschluckt
+			income(Source.PESTS, d.item(), d.amount());
+			flow.expect(Source.PESTS, d.item(), d.amount(), false, now);
 			if (d.countsKill()) {
 				count(Source.PESTS, 1);
 				lastKillAt = now;
@@ -188,19 +190,24 @@ public final class GardenTracker {
 		}
 		Optional<ItemAmount> fev = fever.onChat(clean, now);
 		if (fev.isPresent()) {
-			flow.expect(Source.FARMING, fev.get().item(), fev.get().amount(), true, now);
+			income(Source.FARMING, fev.get().item(), fev.get().amount());
+			flow.expect(Source.FARMING, fev.get().item(), fev.get().amount(), false, now);
 			return;
 		}
 		Optional<ItemAmount> rare = PestParser.rare(clean);
 		if (rare.isPresent()) {
-			flow.expect(Source.PESTS, rare.get().item(), rare.get().amount(), true, now);
+			income(Source.PESTS, rare.get().item(), rare.get().amount());
+			flow.expect(Source.PESTS, rare.get().item(), rare.get().amount(), false, now);
 			return;
 		}
 		Optional<RareCropParser.RareCrop> rc = RareCropParser.parse(clean);
 		if (rc.isPresent()) {
 			// gespendet: kommt nie an, Wert 0 – nur zur Anzeige direkt buchen
 			if (rc.get().donated()) income(Source.FARMING, rc.get().item() + DONATED_SUFFIX, 1);
-			else flow.expect(Source.FARMING, rc.get().item(), 1, true, now);
+			else {
+				income(Source.FARMING, rc.get().item(), 1);
+				flow.expect(Source.FARMING, rc.get().item(), 1, false, now);
+			}
 			return;
 		}
 		Optional<ItemAmount> spray = SprayParser.parse(clean);
@@ -270,6 +277,19 @@ public final class GardenTracker {
 		activity(now);
 		bountiful.onCrops(d, now);
 		cropBuffer.add(new CropGain(crop, d, now));
+	}
+
+	/**
+	 * Vorläufiger Farming-Wert: Crops vom Werkzeug-Zähler, die noch in keiner Sack-Meldung standen. Nur für die Anzeige
+	 * (gespeichert wird erst, was die Sack-Meldung bzw. das Inventar meldet) – damit das Panel nicht 30 s hinterherhängt.
+	 */
+	public double pendingFarming() {
+		if (!tracking() || !settings.on(Source.FARMING)) return 0;
+		double sum = 0;
+		for (CropGain c : cropBuffer) {
+			for (Map.Entry<String, Long> e : c.crop().split(c.amount()).entrySet()) sum += e.getValue() * valuer.income(e.getKey());
+		}
+		return sum;
 	}
 
 	/** Zuletzt eine Sack-Meldung mit gezähltem Sack gesehen (für Dump). */

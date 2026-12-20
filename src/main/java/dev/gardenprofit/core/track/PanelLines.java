@@ -18,9 +18,10 @@ public final class PanelLines {
 		Ledger rows = st.rowsShowTotal && !simulating ? total : session;
 		List<String> out = new ArrayList<>();
 		out.add("§e§lGarden Profit Tracker" + (simulating ? " §7(sim)" : ""));
+		double pending = simulating ? 0 : t.pendingFarming(); // vorläufig, bis die Sack-Meldung kommt
 		for (Source s : Source.values()) {
 			if (!st.on(s)) continue;
-			double val = rows.value(s, v);
+			double val = rows.value(s, v) + (s == Source.FARMING ? pending : 0);
 			long n = rows.count(s);
 			if (!s.cost) {
 				if (Math.round(val) == 0) continue;
@@ -37,11 +38,11 @@ public final class PanelLines {
 			}
 		}
 		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
-		double profit = session.profit(v, st::on);
-		double perHour = session.perHour(v, st::on);
+		double profit = session.profit(v, st::on) + pending;
+		double perHour = session.activeMs < 60_000 ? Double.NaN : profit / (session.activeMs / 3_600_000.0);
 		out.add("§eSession Profit: §6" + Fmt.grouped(Math.round(profit)) + " coins");
 		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.grouped(Math.round(perHour)) + " coins"));
-		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.grouped(Math.round(total.profit(v, st::on))) + " coins");
+		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.grouped(Math.round(total.profit(v, st::on) + pending)) + " coins");
 		return out;
 	}
 

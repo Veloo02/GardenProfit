@@ -89,7 +89,8 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 | Im Sack-Menü Inventar einlagern | Abgang wird gemerkt (40 s) und von der nächsten „+“-Zeile abgezogen. |
 | Item im Menü bekommen (Bazaar, AH, Handel, Crafting) | Nie zählen. |
 | Visitor-/Contest-Belohnung landet im Sack | Schon über das Angebot/den Chat-Block gebucht → passende Zugänge werden 45 s lang verschluckt. |
-| Rare Crop / Crop Fever / Pest-Drop | Chat = Erwartung mit Quelle (Farming bzw. Pests), Zugang erfüllt sie. Gespendete Rare Crops (Wert 0) sofort aus dem Chat. |
+| Rare Crop / Crop Fever / Pest-Drop | Seit 0.2.5 sofort aus dem Chat gebucht (kein Warten); der spätere Sack-/Inventar-Zugang desselben Items wird 45 s lang verschluckt. Gespendete Rare Crops: Wert 0. |
+| Farming bis zur Sack-Meldung | Panel zeigt eine Schätzung aus dem Werkzeug-Zähler (nur Anzeige, nicht gespeichert). Kommt die Meldung, verschwindet die Schätzung und die echten Zahlen stehen im Kassenbuch. |
 | Keine Sack-Meldungen (Hypixel-Einstellung aus) | Seit 120 s keine Meldung eines gezählten Sacks → Crops vom Werkzeug-Zähler nach 45 s buchen (alte Q1-Logik). Kommen Meldungen, verfallen die Zähler-Crops. |
 | Compactor im Inventar | Crops und gepresste Farming-Items (`CropType.FARM_ITEMS`) zählen immer im Inventar → −160 Crops, +1 Enchanted. |
 | Crops in der Buchung | Als Item-ID (z. B. `POTATO_ITEM`), damit die Bewertung „Basis oder Enchanted/160“ greift. |
