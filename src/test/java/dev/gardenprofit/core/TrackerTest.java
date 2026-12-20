@@ -428,10 +428,22 @@ class TrackerTest {
 		t.onGardenInventory(Map.of("Slow and Groovy Vinyl", 7L), false, null, now + 131_000);
 		t.tick(now + 300_000);
 		assertEquals(0, amount(Source.PESTS, "Slow and Groovy Vinyl"));
-		// wirklich weg (z. B. verkauft ohne Menü): nach Ablauf Minus
+		// aus dem Sack weg ohne Inventar (benutzt/verkauft): Drop bleibt Profit
 		t.onSack(List.of(ch("Slow and Groovy Vinyl", -1, "Vinyl Sack")), 5_000, now + 400_000);
 		t.tick(now + 400_000 + ItemFlow.TRANSFER_MS + 1);
-		assertEquals(-1, amount(Source.PESTS, "Slow and Groovy Vinyl"));
+		assertEquals(0, amount(Source.PESTS, "Slow and Groovy Vinyl"));
+	}
+
+	@Test
+	void usedDropStaysProfit() {
+		// Overclocker aufs Tool angewendet: verschwindet ohne Menü aus dem Inventar → kein Minus
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L), false, null, now + 50);
+		t.tick(now + 50 + ItemFlow.HOLD_MS);
+		t.onGardenInventory(Map.of(), false, null, now + 60_000);
+		t.tick(now + 200_000);
+		assertEquals(1, amount(Source.PESTS, "Overclocker 3000"));
+		assertEquals(1_000_000, t.valuer().income("Rarefinder Chip"), 1e-9);
 	}
 
 	@Test

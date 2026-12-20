@@ -218,7 +218,10 @@ public final class ItemFlow {
 			if (d == 0 || !tracked(k)) continue;
 			if (d > 0) d -= take(withdrawn, k, d, now);
 			if (d > 0) held.add(new Pending(null, k, d, now + HOLD_MS, false));
-			else booker.book(defaultSource(k, null), bookKey(k), d);
+			else if (CropType.isFarmItem(k)) booker.book(defaultSource(k, null), bookKey(k), d); // Compactor: −160 Crops, +1 Enchanted
+			// Drops, die später benutzt/verkauft/weggeworfen werden (Overclocker aufs Tool, Capsule), bleiben Profit (Nutzer 20.12.);
+			// landet das Item im Sack, wird der Sack-Zugang verschluckt
+			else transferred.add(new Pending(null, k, -d, now + TRANSFER_MS, false));
 		}
 		base = counts;
 	}
@@ -250,7 +253,8 @@ public final class ItemFlow {
 				it.remove();
 			} else if (p.until <= now) {
 				it.remove();
-				booker.book(p.source, bookKey(p.item), -p.left); // nie im Inventar angekommen → wirklich weg
+				// nie im Inventar angekommen: nur Crops sind wirklich weg, andere Drops bleiben Profit (z. B. Köder fürs Sprayen)
+				if (CropType.isFarmItem(p.item)) booker.book(p.source, bookKey(p.item), -p.left);
 			}
 		}
 	}

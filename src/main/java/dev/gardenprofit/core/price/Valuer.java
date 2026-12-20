@@ -29,6 +29,8 @@ public final class Valuer {
 			java.util.Map.entry("clipped_wings", 25_000.0),
 			java.util.Map.entry("chirping stereo", 100_000.0),
 			java.util.Map.entry("chirping_stereo", 100_000.0),
+			java.util.Map.entry("rarefinder chip", 1_000_000.0),
+			java.util.Map.entry("rarefinder_garden_chip", 1_000_000.0),
 			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 
 
@@ -133,7 +135,8 @@ public final class Valuer {
 			case OFF -> 0;
 			case CUSTOM -> Math.max(0, brassCustom);
 			case AUTO -> {
-				double gt = PricePick.income(source.quote(GREEN_THUMB), mode == PriceMode.NPC ? PriceMode.SELL_OFFER : mode);
+				Quote gq = source.quote(GREEN_THUMB);
+				double gt = afterTax(gq, PricePick.income(gq, mode == PriceMode.NPC ? PriceMode.SELL_OFFER : mode));
 				yield Double.isNaN(gt) ? Double.NaN : gt / GREEN_THUMB_BRASS;
 			}
 		};

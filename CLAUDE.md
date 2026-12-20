@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.20) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **83 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.2.21) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **84 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.21 (Dump 0.2.17, Panel 8,45M vs Breakdown 9,2M):** Abgänge ohne Menü zählen nur noch bei Crops/Farm-Items (Compactor) als Minus. Andere Drops, die später benutzt/verkauft/weggeworfen werden (Overclocker aufs Tool, Capsule, Köder), bleiben Profit; Inventar-Abgang wird als `transferred` gemerkt (Sack-Zugang danach verschluckt), Sack-Abgang ohne Inventar-Zugang verfällt ohne Minus. Rarefinder Chip fest 1M. Brass mit Bazaar-Steuer. Mengen im Dump passen zu „Sell Sacks Now“.
 - **0.2.20 (Nutzerwunsch):** Medaillen (Contest-Claim „+8 gold medals“) → Gold-Gegenwert (2 Bronze = 1 Silber, 4 Silber = 1 Gold, `Valuer.goldMedals`) × Bazaar-Preis „Mecha Mind Chip“ (1 Gold = 1 Chip, `Valuer.MEDAL_ITEM`) statt Tickets. Instant Sell = 0 am Bazaar → Wert 0, kein Ausweichen auf Sell Offer (`PricePick`, z. B. Turbo-Wheat-Buch). Kostenzeilen wie „Sprays used (5): -35k“ (Anzahl links).
 - **0.2.19 (Nutzerwunsch):** Pest-Drops fest: Clipped Wings 25k, Chirping Stereo 100k (`Valuer.FIXED`), beide auch im Inventar gezählt (`ItemFlow.ALWAYS` → Pests).
 - **0.2.18 (Nutzerwunsch):** Zähler links beim Namen („Pests (26 kills)“, „Visitors (3)“), Wert rechtsbündig wie die anderen Zeilen.
