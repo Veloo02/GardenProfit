@@ -1,0 +1,248 @@
+package dev.gardenprofit.core.track;
+
+import dev.gardenprofit.core.crop.CropType;
+import dev.gardenprofit.core.parse.Patterns;
+import dev.gardenprofit.core.parse.SackChangeParser;
+import dev.gardenprofit.core.parse.SackChangeParser.Change;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Item-Zugänge über Sacks + Inventar (Nutzerwunsch 20.12.: „alles über Sacks, aber manche Items gehen ins Inventar“).
+ * Regeln: DATENMODELL §6a.
+ * <ul>
+ *   <li><b>Sack-Meldung</b> (G12): „+“-Zeilen der gezählten Sacks sind Zugänge. Davon abgezogen wird, was man kurz vorher
+ *   im Sack-Menü aus dem Inventar eingelagert hat. „-“-Zeilen heben Inventar-Zugänge desselben Items auf (Herausholen, /gfs).</li>
+ *   <li><b>Inventar</b>: Zugang bekannter Sack-Items ohne offenes Menü → wird {@link #HOLD_MS} zurückgehalten
+ *   (die Sack-Meldung kommt bis zu 30 s später) und dann gezählt. Abgang ohne Menü (Compactor, Wegwerfen) → Minus.</li>
+ *   <li><b>Erwartungen</b> aus dem Chat (Pest-Drop, Rare Crop, Crop Fever, Visitor/Contest): ordnen den Zugang einer Quelle zu.
+ *   Kommt das Item nicht an (Pet, Stash …), wird nach {@link #EXPECT_MS} aus dem Chat gebucht. Visitor/Contest sind schon gebucht
+ *   → passende Zugänge werden verschluckt.</li>
+ * </ul>
+ */
+public final class ItemFlow {
+	public static final long HOLD_MS = 35_000, EXPECT_MS = 45_000, TRANSFER_MS = 40_000, SETTLE_MS = 1_000;
+
+	/** Bucht eine (auch negative) Item-Menge. */
+	public interface Booker {
+		void book(Source s, String item, long amount);
+	}
+
+	private static final class Pending {
+		final Source source;
+		final String item, key;
+		long left;
+		final long until;
+		final boolean book;
+
+		Pending(Source source, String item, long left, long until, boolean book) {
+			this.source = source;
+			this.item = item;
+			this.key = norm(item);
+			this.left = left;
+			this.until = until;
+			this.book = book;
+		}
+	}
+
+	private final Booker booker;
+	private final List<Pending> expected = new ArrayList<>();
+	/** Inventar-Zugänge in der Wartezeit (source = null). */
+	private final List<Pending> held = new ArrayList<>();
+	/** Im Sack-Menü aus dem Inventar eingelagert (source = null). */
+	private final List<Pending> transferred = new ArrayList<>();
+	/** Gelernte Sack-Items: Name (klein) → Sack. */
+	private final Map<String, String> known = new LinkedHashMap<>();
+
+	private Map<String, Long> base;
+	private Map<String, Long> openBase;
+	private boolean menuWasOpen, sackMenu;
+	private long settleUntil;
+
+	public ItemFlow(Booker booker) {
+		this.booker = booker;
+	}
+
+	static String norm(String item) {
+		return item.toLowerCase(Locale.ROOT);
+	}
+
+	// ------------------------------------------------------------------ gelernte Items
+
+	public Map<String, String> known() {
+		return known;
+	}
+
+	public void setKnown(Map<String, String> m) {
+		known.clear();
+		if (m != null) m.forEach((k, v) -> {
+			if (k != null && v != null) known.put(norm(k), v);
+		});
+	}
+
+	/** Zählt ein Inventar-Item? Gelerntes Sack-Item, Crop oder gerade erwartet. */
+	public boolean tracked(String item) {
+		if (item == null || item.isEmpty()) return false;
+		if (known.containsKey(norm(item)) || CropType.byLabel(item) != null) return true;
+		for (Pending p : expected) if (p.key.equals(norm(item))) return true;
+		return false;
+	}
+
+	/** Standardquelle eines Items: Agronomy Sack und Crops → Farming, sonst Pests. */
+	public Source defaultSource(String item, String sack) {
+		String s = sack != null ? sack : known.get(norm(item));
+		if (s != null) return s.startsWith("Agronomy") ? Source.FARMING : Source.PESTS;
+		return CropType.byLabel(item) != null ? Source.FARMING : Source.PESTS;
+	}
+
+	// ------------------------------------------------------------------ Eingänge
+
+	/**
+	 * Chat hat ein Item angekündigt. @param book true = wird erst hier gebucht (Pests, Rare Crop, Crop Fever),
+	 * false = schon anderswo gebucht, passenden Zugang nur verschlucken (Visitor, Contest)
+	 */
+	public void expect(Source s, String item, long amount, boolean book, long now) {
+		if (item == null || amount <= 0) return;
+		expected.add(new Pending(s, item, amount, now + EXPECT_MS, book));
+	}
+
+	/** G12. @param active in der Garden (oder gerade erst verlassen) – sonst nur lernen */
+	public void onSack(List<Change> changes, boolean active, long now) {
+		for (Change c : changes) {
+			if (!SackChangeParser.tracked(c.sack())) continue;
+			known.put(norm(c.item()), c.sack());
+			if (c.delta() < 0) {
+				take(held, c.item(), -c.delta(), now); // Herausgeholt → kein Inventar-Gewinn
+				continue;
+			}
+			if (!active) continue;
+			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
+			if (n > 0) gain(c.item(), n, defaultSource(c.item(), c.sack()), now);
+		}
+	}
+
+	/**
+	 * Eigenes Inventar (Anzeigename → Anzahl, alle Items). @param menuOpen ein Container-Menü ist offen
+	 * @param menuTitle Titel des Menüs (für Sack-Menü)
+	 */
+	public void onInventory(Map<String, Long> counts, boolean menuOpen, String menuTitle, long now) {
+		if (base == null) {
+			base = counts;
+			return;
+		}
+		if (menuOpen) {
+			if (!menuWasOpen) {
+				menuWasOpen = true;
+				openBase = base;
+				sackMenu = menuTitle != null && Patterns.get("sackMenu").matcher(menuTitle).matches();
+			}
+			base = counts;
+			return;
+		}
+		if (menuWasOpen) {
+			menuWasOpen = false;
+			if (sackMenu && openBase != null) {
+				for (Map.Entry<String, Long> e : openBase.entrySet()) {
+					long out = e.getValue() - counts.getOrDefault(e.getKey(), 0L);
+					if (out > 0 && tracked(e.getKey())) transferred.add(new Pending(null, e.getKey(), out, now + TRANSFER_MS, false));
+				}
+			}
+			openBase = null;
+			settleUntil = now + SETTLE_MS;
+		}
+		if (now < settleUntil) {
+			base = counts;
+			return;
+		}
+		Set<String> keys = new HashSet<>(base.keySet());
+		keys.addAll(counts.keySet());
+		for (String k : keys) {
+			long d = counts.getOrDefault(k, 0L) - base.getOrDefault(k, 0L);
+			if (d == 0 || !tracked(k)) continue;
+			if (d > 0) held.add(new Pending(null, k, d, now + HOLD_MS, false));
+			else booker.book(defaultSource(k, null), bookKey(k), d);
+		}
+		base = counts;
+	}
+
+	/** Jeden Tick: zurückgehaltene Inventar-Zugänge zählen, abgelaufene Erwartungen aus dem Chat buchen. */
+	public void tick(long now) {
+		for (Iterator<Pending> it = held.iterator(); it.hasNext(); ) {
+			Pending p = it.next();
+			if (p.left <= 0) {
+				it.remove();
+			} else if (p.until <= now) {
+				it.remove();
+				gain(p.item, p.left, defaultSource(p.item, null), now);
+			}
+		}
+		for (Iterator<Pending> it = expected.iterator(); it.hasNext(); ) {
+			Pending p = it.next();
+			if (p.left <= 0) {
+				it.remove();
+			} else if (p.until <= now) {
+				it.remove();
+				if (p.book) booker.book(p.source, bookKey(p.item), p.left);
+			}
+		}
+		transferred.removeIf(p -> p.left <= 0 || p.until <= now);
+	}
+
+	public void clearPending() {
+		expected.clear();
+		held.clear();
+		transferred.clear();
+		base = null;
+	}
+
+	/** Welt-/Serverwechsel: Inventar neu einlesen (Erwartungen und Wartende bleiben). */
+	public void resetInventory() {
+		base = null;
+		openBase = null;
+		menuWasOpen = false;
+	}
+
+	// ------------------------------------------------------------------ intern
+
+	/** Zugang: zuerst Erwartungen bedienen, Rest auf die Standardquelle. */
+	private void gain(String item, long amount, Source fallback, long now) {
+		String k = norm(item);
+		long left = amount;
+		for (Pending p : expected) {
+			if (left <= 0) break;
+			if (p.left <= 0 || p.until <= now || !p.key.equals(k)) continue;
+			long t = Math.min(p.left, left);
+			p.left -= t;
+			left -= t;
+			if (p.book) booker.book(p.source, bookKey(item), t);
+		}
+		if (left > 0) booker.book(fallback, bookKey(item), left);
+	}
+
+	/** Bis zu {@code amount} aus der Liste abziehen. @return abgezogen */
+	private static long take(List<Pending> list, String item, long amount, long now) {
+		String k = norm(item);
+		long left = amount;
+		for (Pending p : list) {
+			if (left <= 0) break;
+			if (p.left <= 0 || p.until <= now || !p.key.equals(k)) continue;
+			long t = Math.min(p.left, left);
+			p.left -= t;
+			left -= t;
+		}
+		return amount - left;
+	}
+
+	/** Buchungsschlüssel: Crops als Item-ID (Bewertung mit Enchanted-Form), sonst Anzeigename wie im Spiel. */
+	private String bookKey(String item) {
+		CropType c = CropType.byLabel(item);
+		return c != null ? c.itemId : item;
+	}
+}

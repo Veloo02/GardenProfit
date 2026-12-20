@@ -40,6 +40,22 @@ public final class LedgerStore {
 		}
 	}
 
+	/** Gelernte Sack-Items (Name → Sack), damit sie auch im Inventar zählen. */
+	public static Map<String, String> loadSackItems() {
+		Path f = ConfigManager.dataDir().resolve("sackitems.json");
+		if (!Files.exists(f)) return null;
+		try {
+			return ConfigManager.GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), new TypeToken<Map<String, String>>() {
+			}.getType());
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	public static void saveSackItems(Map<String, String> m) {
+		ConfigManager.save(ConfigManager.dataDir().resolve("sackitems.json"), m);
+	}
+
 	public static void savePurchases(Map<String, Deque<Double>> p) {
 		ConfigManager.save(ConfigManager.dataDir().resolve("purchases.json"), p);
 	}

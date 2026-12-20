@@ -33,6 +33,7 @@ public final class GardenProfit {
 				config.newSessionMinutes * 60_000L);
 		tracker = new GardenTracker(config, new Valuer(PRICES), sessions);
 		tracker.consumables().setPurchases(LedgerStore.loadPurchases());
+		tracker.flow().setKnown(LedgerStore.loadSackItems());
 		PRICES.start();
 	}
 
@@ -68,6 +69,7 @@ public final class GardenProfit {
 			var s = tracker.sessions();
 			LedgerStore.save(s.realSession(), s.total());
 			LedgerStore.savePurchases(tracker.consumables().purchases());
+			LedgerStore.saveSackItems(tracker.flow().known());
 		} catch (Exception e) {
 			LOG.warn("Speichern fehlgeschlagen", e);
 		}

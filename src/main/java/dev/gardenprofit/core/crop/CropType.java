@@ -42,6 +42,13 @@ public enum CropType {
 	}
 
 	/** Crop zum Werkzeug (SkyBlock-ID des gehaltenen Items) oder null. Sunflower-Hoe nachts = Moonflower. */
+	/** Anzeigename (wie in Sack-Meldung/Inventar, z. B. „Cocoa Beans“) → Crop, sonst null. */
+	public static CropType byLabel(String name) {
+		if (name == null) return null;
+		for (CropType c : values()) if (c.label.equalsIgnoreCase(name)) return c;
+		return null;
+	}
+
 	public static CropType byTool(String toolId, boolean night) {
 		if (toolId == null || toolId.isEmpty()) return null;
 		for (CropType c : values()) {

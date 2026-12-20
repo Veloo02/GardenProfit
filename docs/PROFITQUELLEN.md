@@ -7,10 +7,10 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 
 | # | Quelle (HUD-Zeile) | Hauptsignal | Bewertung | Prio |
 |---|---|---|---|---|
-| Q1 | **Farming** (Crops aus aktivem Farmen) | Cultivating-Zähler am Werkzeug (G6) | Crop-Preis × Menge | Muss |
+| Q1 | **Farming** (Crops aus aktivem Farmen) | Sack-Meldung Agronomy Sack + Inventar (G12, seit 0.1.2, DATENMODELL §6a); Cultivating-Zähler (G6) nur noch für Bountiful | Crop-Preis × Menge | Muss |
 | Q2 | **Bountiful** | Purse-Zuwachs beim Farmen (G5), Plausibilität: 0,2 × Crops | Coins 1:1 | Muss |
 | Q3 | **Rare Crops** (Cropie, Squash, Fermento, Helianthus, Burrowing Spores …) | Chat `RARE CROP! …` (G7) | Bazaar | Muss (zählt zu Farming) |
-| Q4 | **Pests** | Chat „You received …x … for killing a …“ (G1) + Rare/Pet Drop (G2) + Pest-Coins (G3) | Bazaar bzw. Coins | Muss |
+| Q4 | **Pests** | Sack-Zugänge (Garden/Vinyl Sack, bzw. von Chat G1/G2 zugeordnet) + Inventar; Chat-Fallback nach 45 s; Kills aus G1; Pest-Coins (G3) | Bazaar bzw. Coins | Muss |
 | Q5 | **Visitors** | Menü „Accept Offer“ lesen (G9) + Chat `OFFER ACCEPTED` (G10) | Belohnungen − verlangte Items | Muss |
 | Q6 | **Contests** | Chat-Block `FARMING CONTEST REWARDS CLAIMED` (G11) | Tickets/Bücher/Overclocker Bazaar, Medaillen umgerechnet | Soll |
 | Q7 | **Greenhouse** | Sack-Meldung mit „Mutations Sack“ + Crops, während man im Greenhouse ist (G12, G18) ❓ | Bazaar | Soll |
@@ -25,6 +25,7 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 ---
 
 ## Q1 Farming (aktives Farmen)
+- **Seit 0.1.2:** gezählt wird, was im Agronomy Sack bzw. im Inventar ankommt (DATENMODELL §6a). Der folgende Zähler-Text gilt nur noch für Bountiful.
 - **Erkennen:** Das gehaltene Werkzeug hat in den Item-Daten (`minecraft:custom_data`) den Zähler `farmed_cultivating` (Long, kommt von Cultivating). Steigt er, kommt die Differenz als Crops dazu. Fallback-Reihenfolge wie SkyHanni `GardenApi.readCounter`: `farmed_cultivating` → `levelable_exp` (Double, Werkzeug-XP der leveling Tools, nur Näherung ❓) → `mined_crops` (alte Hoes). Vorbild: SkyHanni `GardenCropBreakTracker`, Skyblocker `FarmingHud.tryGetCounter` (Java, 26.3, `ItemUtils.getCustomData(stack).getLongOr("farmed_cultivating", 0)`).
 - **Welche Crop:** aus dem Werkzeug (Item-ID enthält die Crop, z. B. `THEORETICAL_HOE_WHEAT_3`, `CACTUS_KNIFE`, `MELON_DICER`) – Zuordnungstabelle in `core/crop/CropType`. Neue Tools seit 0.24 (SkyMart, „Specialized Farming Tools“) ❓ per Dump prüfen.
 - **Weizen-Sonderfall:** Cultivating zählt Weizen **und** Samen. SkyHanni rechnet `Zuwachs × 0,4` = Weizen, Rest = Samen (1 Weizen : 1,5 Samen). Beides bewerten (Samen = `SEEDS`).

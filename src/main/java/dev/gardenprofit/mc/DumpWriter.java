@@ -74,6 +74,7 @@ public final class DumpWriter {
 		b.append("GardenProfit Dump ").append(LocalDateTime.now()).append("  version ").append(dev.gardenprofit.GardenProfitClient.modVersion()).append("\n\n");
 		var t = GardenProfit.tracker();
 		b.append("== State ==\ninGarden=").append(t.inGarden()).append(" noCultivating=").append(t.noCultivating())
+				.append(" sackItems=").append(t.flow().known().size())
 				.append(" prices=").append(GardenProfit.PRICES.known()).append(" ").append(GardenProfit.PRICES.lastError()).append('\n');
 
 		b.append("\n== Prices ==\n");

@@ -40,7 +40,7 @@ public final class PanelLines {
 				out.add("§a" + s.label + ": §a" + n + " §7(§c-" + Fmt.shortNumber(val) + "§7)");
 			}
 		}
-		if (t.noCultivating() && st.on(Source.FARMING)) out.add("§cNo Cultivating – farming not counted");
+		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
 		double profit = session.profit(v, st::on);
 		double perHour = session.perHour(v, st::on);
 		out.add("§eSession Profit: §6" + Fmt.grouped(Math.round(profit)) + " coins");

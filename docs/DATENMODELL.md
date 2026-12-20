@@ -68,8 +68,8 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 ## 6. Doppelzählung vermeiden – Entscheidungstabelle
 | Fall | Regel |
 |---|---|
-| Pest-Drop kommt per Chat **und** in der Sack-Meldung | Nur Chat (G1/G2). Sack-Meldungen werden nur für Greenhouse (Q7) und Composter (Q8) gelesen. |
-| Farming-Crops landen in Sacks | Nur Werkzeug-Zähler (Q1). Sack-Zeilen mit Crops ignorieren, außer Q7-Regel greift. |
+| Pest-Drop kommt per Chat **und** in der Sack-Meldung | Einmal: Chat legt eine Erwartung an (45 s), der Sack-/Inventar-Zugang erfüllt sie → Pests. Kommt nichts an → nach 45 s aus dem Chat buchen. Siehe §6a. |
+| Farming-Crops landen in Sacks | Nur über Sacks/Inventar (§6a). Der Werkzeug-Zähler bucht nichts mehr, er dient nur Bountiful und der Aktivzeit. |
 | Purse steigt beim Farmen | Bountiful nur, wenn Betrag ≈ 0,2 × Crops seit letzter Gutschrift (±50 %). Sonst nicht buchen. |
 | Purse steigt nach Pest-Kill | Pest-Coins nur 1.000–10.000 und ≤ 2 s nach Kill. |
 | Purse steigt durch Verkauf/Bank/AH | Nie buchen: nur ohne offenes Menü und nicht in 5 s nach Menü-Schließen (BlazeUtils `MobCoins`-Logik). |
@@ -77,3 +77,18 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 | Rare Crop im Greenhouse | Zählt als Farming (Chat ist eindeutig), nicht als Greenhouse. |
 | Item verschwindet, weil man es in den Composter füllt | Composter-Menü offen → Q8-Kosten, nicht K2. |
 | Item verschwindet beim Visitor | Visitor-Menü offen → schon in K3 enthalten, nicht K2. |
+
+## 6a. Zählen über Sacks + Inventar (seit 0.1.2, Nutzerwunsch 20.12.)
+„Alles über Sacks, aber es gibt auch Items, die ins Inventar gehen.“ Code: `core/track/ItemFlow`.
+| Fall | Regel |
+|---|---|
+| Sack-Meldung (G12) „+N Item (Sack)“ | Zählt nur für Sacks aus Muster `trackedSack` (Standard: Agronomy, Vinyl, Garden). Agronomy → Farming, sonst → Pests, außer eine Erwartung ordnet es anders zu. Nur in der Garden bzw. ≤ 45 s nach Verlassen. |
+| Sack-Meldung „-N Item“ | Kein Minus (Visitor/Bazaar/Composter sind eigene Regeln). Hebt aber wartende Inventar-Zugänge desselben Items auf (Herausholen, `/gfs`). |
+| Item kommt ins Inventar (Sack voll, kein Sack) | Nur Items, die schon einmal in einem gezählten Sack waren (`sackitems.json`), Crops oder gerade im Chat erwartete. Ohne offenes Menü, 1 s nach Menü-Schließen nicht. 35 s zurückhalten, dann zählen. |
+| Item verschwindet aus dem Inventar ohne Menü | Minus bei derselben Quelle (Compactor macht aus 160 Potato 1 Enchanted Potato, Wegwerfen). |
+| Im Sack-Menü Inventar einlagern | Abgang wird gemerkt (40 s) und von der nächsten „+“-Zeile abgezogen. |
+| Item im Menü bekommen (Bazaar, AH, Handel, Crafting) | Nie zählen. |
+| Visitor-/Contest-Belohnung landet im Sack | Schon über das Angebot/den Chat-Block gebucht → passende Zugänge werden 45 s lang verschluckt. |
+| Rare Crop / Crop Fever / Pest-Drop | Chat = Erwartung mit Quelle (Farming bzw. Pests), Zugang erfüllt sie. Gespendete Rare Crops (Wert 0) sofort aus dem Chat. |
+| Crops in der Buchung | Als Item-ID (z. B. `POTATO_ITEM`), damit die Bewertung „Basis oder Enchanted/160“ greift. |
+| Bekannte Lücken | Sack-Meldung kürzt bei vielen Items („and N other items“). Hypixel-Einstellung „Sack Notifications“ muss an sein. Stash-Abholung zählt erst beim Abholen. |

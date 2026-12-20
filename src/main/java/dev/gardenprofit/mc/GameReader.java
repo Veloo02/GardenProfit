@@ -3,6 +3,7 @@ package dev.gardenprofit.mc;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
+import dev.gardenprofit.core.price.ItemIds;
 import dev.gardenprofit.core.text.Text;
 import dev.gardenprofit.core.track.ConsumableWatcher;
 import dev.gardenprofit.core.track.GardenTracker;
@@ -47,7 +48,10 @@ public final class GameReader {
 			PriceService.fast = info.inGarden();
 			t.onSidebar(info, menuOpen, now);
 		}
-		if (!t.inGarden()) return;
+		if (!t.inGarden()) {
+			t.flow().resetInventory(); // außerhalb Gekauftes/Erhaltenes nicht beim Zurückkommen zählen
+			return;
+		}
 
 		// Werkzeug (T1/T3)
 		ItemStack held = mc.player.getMainHandItem();
@@ -60,13 +64,17 @@ public final class GameReader {
 		// Consumables (T6): nur beobachtete IDs zählen
 		Set<String> ids = t.settings().consumables.stream().map(c -> c.id).collect(Collectors.toSet());
 		Map<String, Integer> counts = new HashMap<>();
+		Map<String, Long> byName = new HashMap<>();
 		List<ItemStack> inv = mc.player.getInventory().getNonEquipmentItems();
 		for (ItemStack s : inv) {
 			if (s.isEmpty()) continue;
 			String sid = ItemData.skyblockId(ItemData.tag(s));
 			if (ids.contains(sid)) counts.merge(sid, s.getCount(), Integer::sum);
+			byName.merge(ItemIds.canonical(Text.clean(s.getHoverName().getString())), (long) s.getCount(), Long::sum);
 		}
 		t.onInventory(counts, screen != null, tick - lastDropTick <= DROP_TICKS, now);
+		// Sack-Items, die ins Inventar gehen (ItemFlow)
+		t.onGardenInventory(byName, menuOpen, menuOpen ? Text.clean(screen.getTitle().getString()) : null, now);
 
 		// Visitor-Menü (G9)
 		if (screen instanceof AbstractContainerScreen<?> cs && !(screen instanceof InventoryScreen)) readVisitor(t, cs, now);

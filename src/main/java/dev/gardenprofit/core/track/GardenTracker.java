@@ -36,6 +36,9 @@ public final class GardenTracker {
 	private final VisitorTracker visitors = new VisitorTracker();
 	private final CropFever fever = new CropFever();
 	private final ContestClaimParser contests = new ContestClaimParser();
+	/** Item-Zugänge über Sacks + Inventar (DATENMODELL §6a). */
+	private final ItemFlow flow = new ItemFlow(this::itemBooking);
+	private long lastInGardenAt = Long.MIN_VALUE / 4;
 
 	private boolean inGarden;
 	private long lastKillAt = Long.MIN_VALUE / 4;
@@ -76,6 +79,10 @@ public final class GardenTracker {
 		return consumables;
 	}
 
+	public ItemFlow flow() {
+		return flow;
+	}
+
 	public boolean inGarden() {
 		return inGarden;
 	}
@@ -92,6 +99,18 @@ public final class GardenTracker {
 
 	private void income(Source s, String item, long amount) {
 		if (!tracking() || !settings.on(s) || amount <= 0) return;
+		sessions.session().addIncome(s, item, amount, valuer);
+		Ledger t = sessions.totalOrNull();
+		if (t != null) t.addIncome(s, item, amount, valuer);
+	}
+
+	/** Buchung aus {@link ItemFlow}: auch negativ (Item im Inventar verbraucht/weggeworfen). */
+	private void itemBooking(Source s, String item, long amount) {
+		if (amount > 0) {
+			income(s, item, amount);
+			return;
+		}
+		if (!tracking() || !settings.on(s) || amount == 0) return;
 		sessions.session().addIncome(s, item, amount, valuer);
 		Ledger t = sessions.totalOrNull();
 		if (t != null) t.addIncome(s, item, amount, valuer);
@@ -138,7 +157,7 @@ public final class GardenTracker {
 		Optional<PestParser.Drop> drop = PestParser.drop(clean);
 		if (drop.isPresent()) {
 			PestParser.Drop d = drop.get();
-			income(Source.PESTS, d.item(), d.amount());
+			flow.expect(Source.PESTS, d.item(), d.amount(), true, now);
 			if (d.countsKill()) {
 				count(Source.PESTS, 1);
 				lastKillAt = now;
@@ -148,17 +167,19 @@ public final class GardenTracker {
 		}
 		Optional<ItemAmount> fev = fever.onChat(clean, now);
 		if (fev.isPresent()) {
-			income(Source.FARMING, fev.get().item(), fev.get().amount());
+			flow.expect(Source.FARMING, fev.get().item(), fev.get().amount(), true, now);
 			return;
 		}
 		Optional<ItemAmount> rare = PestParser.rare(clean);
 		if (rare.isPresent()) {
-			income(Source.PESTS, rare.get().item(), rare.get().amount());
+			flow.expect(Source.PESTS, rare.get().item(), rare.get().amount(), true, now);
 			return;
 		}
 		Optional<RareCropParser.RareCrop> rc = RareCropParser.parse(clean);
 		if (rc.isPresent()) {
-			income(Source.FARMING, rc.get().item() + (rc.get().donated() ? DONATED_SUFFIX : ""), 1);
+			// gespendet: kommt nie an, Wert 0 – nur zur Anzeige direkt buchen
+			if (rc.get().donated()) income(Source.FARMING, rc.get().item() + DONATED_SUFFIX, 1);
+			else flow.expect(Source.FARMING, rc.get().item(), 1, true, now);
 			return;
 		}
 		Optional<ItemAmount> spray = SprayParser.parse(clean);
@@ -171,13 +192,16 @@ public final class GardenTracker {
 		Optional<String> accepted = ChatLines.visitorAccepted(clean);
 		if (accepted.isPresent()) {
 			activity(now);
-			visitors.onAccepted(accepted.get(), now).ifPresent(this::bookVisitor);
+			visitors.onAccepted(accepted.get(), now).ifPresent(o -> bookVisitor(o, now));
 		}
 	}
 
-	private void bookVisitor(Offer o) {
+	private void bookVisitor(Offer o, long now) {
 		count(Source.VISITORS, 1);
-		for (ItemAmount r : o.rewards()) income(Source.VISITORS, r.item(), r.amount());
+		for (ItemAmount r : o.rewards()) {
+			income(Source.VISITORS, r.item(), r.amount());
+			flow.expect(Source.VISITORS, r.item(), r.amount(), false, now); // landet evtl. im Sack: nicht doppelt
+		}
 		for (ItemAmount r : o.required()) cost(Source.VISITOR_ITEMS, r.item(), r.amount(), Double.NaN);
 		if (!o.required().isEmpty()) count(Source.VISITOR_ITEMS, 1); // HUD: „Visitor items: N“ = bediente Visitors
 	}
@@ -185,12 +209,16 @@ public final class GardenTracker {
 	private void bookContest(ContestClaimParser.Claim c, long now) {
 		activity(now);
 		count(Source.CONTESTS, c.contests());
-		for (ItemAmount r : c.rewards()) income(Source.CONTESTS, r.item(), r.amount());
+		for (ItemAmount r : c.rewards()) {
+			income(Source.CONTESTS, r.item(), r.amount());
+			flow.expect(Source.CONTESTS, r.item(), r.amount(), false, now);
+		}
 	}
 
 	/** Sidebar (alle 10 Ticks). @param menuOpen Container-Menü offen */
 	public void onSidebar(SidebarParser.Info info, boolean menuOpen, long now) {
 		inGarden = info.inGarden();
+		if (inGarden) lastInGardenAt = now;
 		purse.setMenuOpen(menuOpen, now);
 		long gain = purse.observe(info.purse(), now);
 		if (gain <= 0 || !inGarden) return;
@@ -213,13 +241,23 @@ public final class GardenTracker {
 			return;
 		}
 		toolHasBountiful = hasBountiful;
-		noCultivating = cultivating < 0;
+		noCultivating = cultivating < 0 && hasBountiful;
 		if (!inGarden) return;
 		long d = counter.observe(toolKey, cultivating);
 		if (d <= 0) return;
+		// Crops selbst zählen über Sacks/Inventar (ItemFlow); der Zähler dient nur noch Bountiful und der Aktivzeit
 		activity(now);
 		bountiful.onCrops(d, now);
-		for (Map.Entry<String, Long> e : crop.split(d).entrySet()) income(Source.FARMING, e.getKey(), e.getValue());
+	}
+
+	/** G12 Sack-Meldung. */
+	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long now) {
+		flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, now);
+	}
+
+	/** Eigenes Inventar nach Anzeigenamen (für Sack-Items, die ins Inventar gehen). */
+	public void onGardenInventory(Map<String, Long> byName, boolean menuOpen, String menuTitle, long now) {
+		flow.onInventory(byName, menuOpen, menuTitle, now);
 	}
 
 	/** Eigenes Inventar (Item-ID → Anzahl). */
@@ -243,6 +281,7 @@ public final class GardenTracker {
 	/** Jeden Tick. @return true = automatisch neue Session begonnen */
 	public boolean tick(long now) {
 		book(consumables.resolve(now));
+		flow.tick(now);
 		contests.flush(now).ifPresent(c -> bookContest(c, now));
 		long add = clock.tick(now, inGarden && tracking());
 		return sessions.tick(now, inGarden, settings.newSessionMinutes * 60_000L, add);
@@ -251,10 +290,16 @@ public final class GardenTracker {
 	/** Welt-/Serverwechsel. */
 	public void onWorldChange() {
 		consumables.resetInventory();
+		flow.resetInventory();
 		purse.reset();
 		fever.reset();
 		bountiful.clear();
 		inGarden = false;
+	}
+
+	/** Simulation Start/Ende: offene Erwartungen und wartende Zugänge verwerfen (gehören zur anderen Session). */
+	public void clearPending() {
+		flow.clearPending();
 	}
 
 	/** Nur für Simulation/Tests: Garden-Status direkt setzen. */

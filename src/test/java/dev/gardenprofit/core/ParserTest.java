@@ -1,5 +1,6 @@
 package dev.gardenprofit.core;
 
+import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.parse.ChatLines;
 import dev.gardenprofit.core.parse.ContestClaimParser;
 import dev.gardenprofit.core.parse.CropFever;
@@ -230,5 +231,21 @@ class ParserTest {
 		assertEquals(423_085_766L, garden.purse());
 		assertFalse(SidebarParser.parse(List.of(" ⏣ Village", "Purse: 5")).inGarden());
 		assertEquals(3_416, SidebarParser.parse(List.of("Copper: 3,416")).brass());
+	}
+
+	// ---------------------------------------------------------------- G12 Sacks
+
+	@Test
+	void sackMessage() {
+		assertTrue(SackChangeParser.isSackMessage("[Sacks] +1,234 items, -5 items. (Last 30s.)"));
+		assertFalse(SackChangeParser.isSackMessage("Sacks are cool"));
+		var c = SackChangeParser.parse(List.of("§aAdded items:\n§a +1,234 §fPotato §7(Agronomy Sack)\n §a+11 §fDustgrain §7(Mutations Sack)\n"
+				+ "§7This message can be disabled in the settings.", "§cRemoved items:\n §c-11 §fFish Bait §7(Bait Sack)"));
+		assertEquals(List.of(new SackChangeParser.Change("Potato", 1_234, "Agronomy Sack"), new SackChangeParser.Change("Dustgrain", 11, "Mutations Sack"),
+				new SackChangeParser.Change("Fish Bait", -11, "Bait Sack")), c);
+		assertTrue(SackChangeParser.tracked("Agronomy Sack"));
+		assertTrue(SackChangeParser.tracked("Vinyl Sack"));
+		assertTrue(SackChangeParser.tracked("Garden Sack"));
+		assertFalse(SackChangeParser.tracked("Bait Sack"));
 	}
 }

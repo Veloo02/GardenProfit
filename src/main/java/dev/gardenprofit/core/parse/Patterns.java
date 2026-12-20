@@ -36,6 +36,13 @@ public final class Patterns {
 		DEFAULTS.put("contestClaimed", "FARMING CONTEST REWARDS CLAIMED");
 		DEFAULTS.put("contestLine", "» .+ Contest on .+");
 		DEFAULTS.put("contestRewards", "REWARDS");
+		// G12 Sack-Meldung: Chatzeile „[Sacks] +1,234 items, -5 items. (Last 30s.)“, Einzelzeilen im Hover
+		DEFAULTS.put("sackMessage", "\\[Sacks\\] .*");
+		DEFAULTS.put("sackLine", "(?<amount>[+-][\\d,]+) (?<item>.+) \\((?<sack>.+? Sack)\\)");
+		// Sacks, deren Zugänge zählen (Nutzer 20.12.: alles Wichtige liegt in Agronomy-, Vinyl- und Garden-Sack)
+		DEFAULTS.put("trackedSack", "(?:Agronomy|Vinyl|Garden) Sack");
+		// Menü, in dem man Items zwischen Inventar und Sack verschiebt
+		DEFAULTS.put("sackMenu", ".*Sacks?(?: \\(.*\\))?");
 		// G13 Buff
 		DEFAULTS.put("buff", "BUFF! You (?:have gained|splashed yourself with) (?<effect>.+?)!(?: .*)?");
 		// G23 Kaufpreis

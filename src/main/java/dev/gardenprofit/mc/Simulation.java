@@ -2,6 +2,7 @@ package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.Messages;
+import dev.gardenprofit.core.parse.SackChangeParser.Change;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
 import dev.gardenprofit.core.track.GardenTracker;
@@ -11,7 +12,8 @@ import java.util.Map;
 
 /**
  * X5 {@code /gardenprofit sim}: spielt Beispielzeilen aus docs/HYPIXEL-SIGNALE.md ab (Pests, Spray, Rare Crop, Crop Fever,
- * Visitor, Contest, Trank) und erhöht einen simulierten Werkzeug-Zähler – HUD ohne Hypixel prüfen.
+ * Visitor, Contest, Trank), erhöht einen simulierten Werkzeug-Zähler (Bountiful) und schickt Sack-Meldungen (Crops, Pest-Drops)
+ * – HUD ohne Hypixel prüfen.
  * Simulierte Buchungen gehen in eine eigene Session und nie ins Total. {@code /gardenprofit sim stop} holt die echte Session zurück.
  */
 public final class Simulation {
@@ -34,6 +36,7 @@ public final class Simulation {
 		GardenTracker t = GardenProfit.tracker();
 		t.sessions().stopSimulation();
 		t.sessions().startSimulation(GardenProfit.now());
+		t.clearPending();
 		shown = true;
 		PriceService.demo = true;
 		tick = 0;
@@ -49,12 +52,17 @@ public final class Simulation {
 		PriceService.demo = false;
 		tick = -1;
 		GardenProfit.tracker().sessions().stopSimulation();
+		GardenProfit.tracker().clearPending();
 		GardenProfit.tracker().setInGarden(false);
 		Messages.info("Simulation ended – real session restored.");
 	}
 
 	private static void chat(String line) {
 		GardenProfit.tracker().onChat(line, GardenProfit.now());
+	}
+
+	private static void sack(List<Change> changes) {
+		GardenProfit.tracker().onSack(changes, GardenProfit.now());
 	}
 
 	private static void sidebar() {
@@ -88,6 +96,9 @@ public final class Simulation {
 			case 300 -> t.onVisitorOffer("Duke", VisitorOfferParser.parse(List.of("Items Required:", " Enchanted Hay Bale x28", "",
 					"Rewards:", " +7.2k Farming XP", " +23 Brass", " +10 Bits", " Jacob's Ticket", " Flowering Bouquet")), now);
 			case 320 -> chat("OFFER ACCEPTED with Duke (UNCOMMON)");
+			case 360 -> sack(List.of(new Change("Potato", 360, "Agronomy Sack"), new Change("Enchanted Potato", 7, "Agronomy Sack"),
+					new Change("Mutant Nether Wart", 9, "Agronomy Sack"), new Change("Enchanted Melon Slice", 48, "Agronomy Sack"),
+					new Change("Cropie", 1, "Garden Sack")));
 			case 400 -> {
 				for (String l : new String[]{"FARMING CONTEST REWARDS CLAIMED", "» Sunflower Contest on Autumn 31st, Year 472", "REWARDS",
 						"Jacob's Ticket x271", "Carnival Ticket x21", "1x Turbo-Cacti I Book", "+8 gold medals", "+2,293 Bits", "Overclocker 3000 x4"}) {
@@ -99,6 +110,7 @@ public final class Simulation {
 			}
 			case 500 -> t.onInventory(Map.of(), false, false, now);
 			case 505 -> chat("BUFF! You have gained Douce Pluie de Stinky Cheese I! Press TAB or type /effects to view your active effects!");
+			case 600 -> sack(List.of(new Change("Potato", 300, "Agronomy Sack"), new Change("Beady Eyes", 1, "Garden Sack")));
 			case 610 -> {
 				// Bountiful-Gutschrift: 0,2 Coins × 30 s × 20 Crops/s ≈ 120 Coins
 				purse += 120;

@@ -8,6 +8,8 @@ import dev.gardenprofit.core.track.ActiveClock;
 import dev.gardenprofit.core.track.BountifulMatcher;
 import dev.gardenprofit.core.track.ConsumableWatcher;
 import dev.gardenprofit.core.track.GardenTracker;
+import dev.gardenprofit.core.track.ItemFlow;
+import dev.gardenprofit.core.parse.SackChangeParser.Change;
 import dev.gardenprofit.core.track.Ledger;
 import dev.gardenprofit.core.track.SessionManager;
 import dev.gardenprofit.core.track.Settings;
@@ -53,6 +55,8 @@ class TrackerTest {
 	void pestDropsAndKills() {
 		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
 		t.onChat("You received 1x Overclocker 3000 for killing a Beetle!", now);
+		assertEquals(0, amount(Source.PESTS, "Enchanted Potato")); // wartet auf Sack-Meldung
+		t.tick(now + ItemFlow.EXPECT_MS + 1); // keine kam → aus dem Chat
 		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
 		assertEquals(1, amount(Source.PESTS, "Overclocker 3000"));
 		assertEquals(1, session().count(Source.PESTS));
@@ -109,34 +113,104 @@ class TrackerTest {
 	// ---------------------------------------------------------------- Farming
 
 	@Test
-	void farmingCounter() {
-		prices.put("POTATO_ITEM", 3);
+	void farmingCounterBooksNothingItself() {
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now);
-		assertEquals(0, amount(Source.FARMING, "POTATO_ITEM"));
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_002_400, false, false, now + 1_000);
-		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
-		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+		assertTrue(session().isEmpty());
+	}
+
+	// ---------------------------------------------------------------- Sacks + Inventar (DATENMODELL §6a)
+
+	static Change ch(String item, long d, String sack) {
+		return new Change(item, d, sack);
 	}
 
 	@Test
-	void firstSeenToolOnlyRemembered() {
-		t.onHeldTool("THEORETICAL_HOE_CARROT_2", "uuid-2", 5_000_000, false, false, now);
+	void sackGainsBookedBySack() {
+		prices.put("POTATO_ITEM", 3);
+		t.onSack(List.of(ch("Potato", 2_400, "Agronomy Sack"), ch("Beady Eyes", 1, "Garden Sack"), ch("Not Just A Pest Vinyl", 1, "Vinyl Sack"),
+				ch("Fish Bait", 5, "Bait Sack"), ch("Potato", -100, "Agronomy Sack")), now);
+		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
+		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+		assertEquals(1, amount(Source.PESTS, "Beady Eyes"));
+		assertEquals(1, amount(Source.PESTS, "Not Just A Pest Vinyl"));
+		assertEquals(0, amount(Source.PESTS, "Fish Bait"));
+		assertEquals(0, amount(Source.FARMING, "Fish Bait"));
+	}
+
+	@Test
+	void pestDropMatchedBySackNotTwice() {
+		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		now += 20_000;
+		t.onSack(List.of(ch("Enchanted Potato", 10, "Agronomy Sack")), now);
+		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
+		assertEquals(3, amount(Source.FARMING, "Enchanted Potato"));
+		t.tick(now + ItemFlow.EXPECT_MS);
+		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
+	}
+
+	@Test
+	void sackOutsideGardenIgnored() {
+		garden(1_000);
+		t.onSidebar(new SidebarParser.Info(1_000, false, null, -1), false, now + 60_000);
+		t.onSack(List.of(ch("Potato", 100, "Agronomy Sack")), now + 60_000);
+		assertTrue(session().isEmpty());
+		assertTrue(t.flow().tracked("Potato"));
+	}
+
+	@Test
+	void inventoryGainCountsAfterHold() {
+		t.onSack(List.of(ch("Squash", 1, "Garden Sack")), now); // lernt: Squash gehört in einen Sack
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Squash", 2L, "Dirt", 64L), false, null, now + 50);
+		t.tick(now + 100);
+		assertEquals(1, amount(Source.PESTS, "Squash"));
+		t.tick(now + 50 + ItemFlow.HOLD_MS);
+		assertEquals(3, amount(Source.PESTS, "Squash"));
+		assertEquals(0, amount(Source.PESTS, "Dirt"));
+	}
+
+	@Test
+	void getFromSacksIsNoGain() {
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Potato", 640L), false, null, now + 50); // /gfs
+		t.onSack(List.of(ch("Potato", -640, "Agronomy Sack")), now + 20_000);
+		t.tick(now + 50 + ItemFlow.HOLD_MS);
 		assertTrue(session().isEmpty());
 	}
 
 	@Test
-	void wheatSplitsIntoSeeds() {
-		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 10_000, false, false, now);
-		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 11_000, false, false, now + 50);
-		assertEquals(400, amount(Source.FARMING, "WHEAT"));
-		assertEquals(600, amount(Source.FARMING, "SEEDS"));
+	void sackMenuInsertIsNoGain() {
+		t.onGardenInventory(Map.of("Potato", 640L), false, null, now);
+		t.onGardenInventory(Map.of("Potato", 640L), true, "Agronomy Sack", now + 50);
+		t.onGardenInventory(Map.of(), true, "Agronomy Sack", now + 100);
+		t.onGardenInventory(Map.of(), false, null, now + 150);
+		t.onSack(List.of(ch("Potato", 700, "Agronomy Sack")), now + 20_000);
+		assertEquals(60, amount(Source.FARMING, "POTATO_ITEM"));
 	}
 
 	@Test
-	void sunflowerHoeAtNightIsMoonflower() {
-		t.onHeldTool("THEORETICAL_HOE_SUNFLOWER_3", "s", 100, false, true, now);
-		t.onHeldTool("THEORETICAL_HOE_SUNFLOWER_3", "s", 160, false, true, now + 50);
-		assertEquals(60, amount(Source.FARMING, "MOONFLOWER"));
+	void menuGainsAndCompactorNetOut() {
+		t.onGardenInventory(Map.of("Potato", 160L), false, null, now);
+		t.onGardenInventory(Map.of("Potato", 800L), true, "Bazaar ➜ Farming", now + 50); // gekauft
+		t.onGardenInventory(Map.of("Potato", 800L), false, null, now + 100);
+		t.onGardenInventory(Map.of("Potato", 800L), false, null, now + 2_000);
+		// Compactor: 160 Kartoffeln → 1 Enchanted Potato
+		t.onSack(List.of(ch("Enchanted Potato", 1, "Agronomy Sack")), now + 2_000);
+		t.onGardenInventory(Map.of("Potato", 640L, "Enchanted Potato", 1L), false, null, now + 2_100);
+		t.tick(now + 2_100 + ItemFlow.HOLD_MS);
+		assertEquals(-160, amount(Source.FARMING, "POTATO_ITEM"));
+		assertEquals(2, amount(Source.FARMING, "Enchanted Potato"));
+	}
+
+	@Test
+	void visitorRewardInSackNotTwice() {
+		prices.put("Jacob's Ticket", 10_000).put("Enchanted Hay Bale", 1_000).put(Valuer.GREEN_THUMB, 1_500_000);
+		t.onVisitorOffer("Duke", VisitorOfferParser.parse(ParserTest.OFFER_LORE), now);
+		t.onChat("OFFER ACCEPTED with Duke (UNCOMMON)", now + 500);
+		t.onSack(List.of(ch("Jacob's Ticket", 1, "Garden Sack")), now + 10_000);
+		assertEquals(1, amount(Source.VISITORS, "Jacob's Ticket"));
+		assertEquals(0, amount(Source.PESTS, "Jacob's Ticket"));
 	}
 
 	@Test
@@ -153,6 +227,10 @@ class TrackerTest {
 		t.onChat("WOAH! You caught a case of the CROP FEVER for 60 seconds!", now);
 		t.onChat("RARE DROP! You dropped 48x Enchanted Melon Slice!", now + 100);
 		t.onChat("UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!", now + 200);
+		t.onSack(List.of(ch("Cropie", 1, "Garden Sack"), ch("Enchanted Melon Slice", 72, "Agronomy Sack")), now + 15_000);
+		t.tick(now + ItemFlow.EXPECT_MS + 500);
+		assertEquals(0, amount(Source.PESTS, "Cropie"));
+		assertEquals(1, amount(Source.FARMING, "Seasoning (donated)"));
 		assertEquals(1, amount(Source.FARMING, "Cropie"));
 		assertEquals(72, amount(Source.FARMING, "Enchanted Melon Slice"));
 		assertEquals(25_000, session().value(Source.FARMING, t.valuer()), 1e-9);
@@ -344,6 +422,7 @@ class TrackerTest {
 	void totalFreezesIncomeAtBookingPrice() {
 		prices.put("Enchanted Potato", 100);
 		t.onChat("You received 10x Enchanted Potato for killing a Locust!", now);
+		t.tick(now + ItemFlow.EXPECT_MS + 1);
 		prices.put("Enchanted Potato", 200);
 		assertEquals(2_000, session().value(Source.PESTS, t.valuer()), 1e-9);
 		assertEquals(1_000, t.sessions().total().value(Source.PESTS, t.valuer()), 1e-9);
@@ -353,9 +432,13 @@ class TrackerTest {
 	void simulationNeverTouchesTotal() {
 		t.sessions().startSimulation(now);
 		t.onChat("You received 7x Enchanted Potato for killing a Locust!", now);
+		t.onChat("You received 3x Enchanted Sugar for killing a Mosquito!", now + 40_000);
+		t.tick(now + ItemFlow.EXPECT_MS + 1);
 		assertEquals(7, amount(Source.PESTS, "Enchanted Potato"));
 		assertTrue(t.sessions().total().isEmpty());
 		t.sessions().stopSimulation();
+		t.clearPending(); // offene Sim-Erwartungen dürfen nicht in die echte Session
+		t.tick(now + 2 * ItemFlow.EXPECT_MS);
 		assertTrue(session().isEmpty());
 	}
 
@@ -370,6 +453,7 @@ class TrackerTest {
 	@Test
 	void unknownPriceIsZeroNotNaN() {
 		t.onChat("You received 7x Mystery Thing for killing a Locust!", now);
+		t.tick(now + ItemFlow.EXPECT_MS + 1);
 		assertEquals(0, session().profit(t.valuer(), settings::on), 1e-9);
 		assertFalse(session().breakdown(Source.PESTS, t.valuer()).getFirst().known());
 	}

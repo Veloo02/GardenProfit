@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.1.1) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2, **55 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.1.2) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2, **61 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.1.2: Zählen über Sacks + Inventar** (Nutzer: „alles über Sacks, aber manche Items gehen ins Inventar“). Agronomy/Vinyl/Garden Sack (`trackedSack`), Regeln `docs/DATENMODELL.md` §6a, Code `core/track/ItemFlow`. Chat-Zeilen (Pests, Rare Crop, Fever) sind nur noch Erwartungen/Zuordnung; Werkzeug-Zähler nur noch für Bountiful. Gelernte Sack-Items in `sackitems.json`.
 - Vorlage BlazeUtils: Gerüst aus `434e26d`, Preislogik aus `3110fb6` (0.3.24) übernommen (nur gelesen, dort nichts geändert):
   Lowest-BIN mit 3 Ausweichquellen (moulberry → hysky.de → tricked.pro, letzte gute zuerst, alte Liste bleibt bei Fehler), HTTP-Status geprüft,
   `core/price/ItemIds` (Buch-/Gemstone-/Runen-IDs, Symbolzeichen weg), Dump-Abschnitt `== Prices ==`. `FixedPrices` bewusst nicht (Blaze-spezifisch).

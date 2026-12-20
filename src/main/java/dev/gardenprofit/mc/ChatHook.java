@@ -2,6 +2,7 @@ package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.GardenProfitClient;
+import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.text.Text;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.network.chat.Component;
@@ -27,7 +28,12 @@ public final class ChatHook {
 		try {
 			DumpWriter.rememberChat(message);
 			if (Simulation.active()) return true; // während der Simulation nur simulierte Zeilen
-			GardenProfit.tracker().onChat(Text.clean(message.getString()), GardenProfit.now());
+			String clean = Text.clean(message.getString());
+			if (SackChangeParser.isSackMessage(clean)) {
+				GardenProfit.tracker().onSack(SackChangeParser.parse(Texts.hovers(message)), GardenProfit.now());
+				return true;
+			}
+			GardenProfit.tracker().onChat(clean, GardenProfit.now());
 		} catch (Exception e) {
 			if (!errorLogged) {
 				errorLogged = true;
