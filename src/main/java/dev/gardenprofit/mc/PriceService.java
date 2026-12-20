@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -30,7 +31,14 @@ import java.util.concurrent.TimeUnit;
 public final class PriceService implements PriceSource {
 	private static final String BAZAAR = "https://api.hypixel.net/v2/skyblock/bazaar";
 	private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
-	private static final String LOWEST_BIN = "https://moulberry.codes/lowestbin.json";
+	/**
+	 * Lowest-BIN-Quellen (aus BlazeUtils 0.3.13): der Reihe nach, die zuletzt funktionierende zuerst.
+	 * BlazeUtils-Dump 16.12.: moulberry.codes beim Nutzer nicht erreichbar, hysky.de lieferte. Alle: {"ITEM_ID": Preis, …}.
+	 */
+	static final List<String> LOWEST_BIN_SOURCES = List.of(
+			"https://moulberry.codes/lowestbin.json",
+			"https://hysky.de/api/auctions/lowestbins",
+			"https://lb.tricked.pro/lowestbins");
 	private static final long ITEMS_EVERY_MS = 60 * 60_000L;
 
 	/** Anzeigenamen, die die Items-API nicht kennt (❓ per /gardenprofit price prüfen). */
@@ -61,6 +69,12 @@ public final class PriceService implements PriceSource {
 	private volatile long lastSaved = -1;
 	private volatile String lastError = "";
 	private volatile boolean errorLogged;
+	private volatile int binSource = 0;
+	private volatile String binSourceUsed = "";
+	/** Letzte erfolgreiche Lowest-BIN-Liste – bleibt bei einem Fehler erhalten, statt die AH-Preise zu verlieren. */
+	private volatile Map<String, Double> lastBins = Map.of();
+	private volatile long lastBinsAt = -1;
+	private volatile long lastAttempt = -1;
 	/** Vom Tick gesetzt: in der Garden schneller abrufen. */
 	public static volatile boolean fast;
 
@@ -115,7 +129,8 @@ public final class PriceService implements PriceSource {
 	public void refreshNow() {
 		try {
 			boolean needItems = idToName.isEmpty() || System.currentTimeMillis() - itemsLoadedAt > ITEMS_EVERY_MS;
-			CompletableFuture<String> bz = get(BAZAAR), bin = get(LOWEST_BIN), items = needItems ? get(ITEMS) : null;
+			lastAttempt = System.currentTimeMillis();
+			CompletableFuture<String> bz = get(BAZAAR), items = needItems ? get(ITEMS) : null;
 			if (items != null) {
 				Map<String, String> names = new HashMap<>();
 				Map<String, Double> npcs = new HashMap<>();
@@ -131,14 +146,15 @@ public final class PriceService implements PriceSource {
 				itemsLoadedAt = System.currentTimeMillis();
 			}
 			Map<String, double[]> raw = new HashMap<>();
-			boolean binFailed = false;
-			try {
-				JsonObject bins = JsonParser.parseString(bin.get(15, TimeUnit.SECONDS)).getAsJsonObject();
-				for (Map.Entry<String, JsonElement> e : bins.entrySet()) {
-					raw.put(e.getKey(), new double[]{Double.NaN, Double.NaN, Double.NaN, e.getValue().getAsDouble(), Double.NaN});
-				}
-			} catch (Exception e) {
-				binFailed = true;
+			StringBuilder binErrors = new StringBuilder();
+			Map<String, Double> fresh = fetchBins(binErrors);
+			boolean binFailed = fresh == null;
+			if (fresh != null) {
+				lastBins = fresh;
+				lastBinsAt = System.currentTimeMillis();
+			}
+			for (Map.Entry<String, Double> e : lastBins.entrySet()) {
+				raw.put(e.getKey(), new double[]{Double.NaN, Double.NaN, Double.NaN, e.getValue(), Double.NaN});
 			}
 			JsonObject products = JsonParser.parseString(bz.get(15, TimeUnit.SECONDS)).getAsJsonObject().getAsJsonObject("products");
 			for (Map.Entry<String, JsonElement> e : products.entrySet()) {
@@ -160,7 +176,7 @@ public final class PriceService implements PriceSource {
 			quotes = toQuotes(raw);
 			lastUpdate = System.currentTimeMillis();
 			errorLogged = false;
-			lastError = binFailed ? "Lowest BIN unreachable" : "";
+			lastError = binFailed ? "Lowest BIN unreachable (" + binErrors + ")" + (lastBins.isEmpty() ? "" : " – using older BIN prices") : "";
 			if (lastUpdate - lastSaved >= 5 * 60_000) {
 				lastSaved = lastUpdate;
 				Cache c = new Cache();
@@ -178,10 +194,50 @@ public final class PriceService implements PriceSource {
 		}
 	}
 
+	/** Lowest BIN laden: Quellen der Reihe nach, bis eine eine brauchbare Liste liefert (aus BlazeUtils). */
+	private Map<String, Double> fetchBins(StringBuilder errors) {
+		for (int k = 0; k < LOWEST_BIN_SOURCES.size(); k++) {
+			int idx = (binSource + k) % LOWEST_BIN_SOURCES.size();
+			String url = LOWEST_BIN_SOURCES.get(idx);
+			try {
+				JsonObject o = JsonParser.parseString(get(url).get(15, TimeUnit.SECONDS)).getAsJsonObject();
+				Map<String, Double> m = new HashMap<>();
+				for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+					if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()) m.put(e.getKey(), e.getValue().getAsDouble());
+				}
+				if (m.size() < 100) throw new IllegalStateException("only " + m.size() + " entries");
+				binSource = idx;
+				binSourceUsed = URI.create(url).getHost();
+				return m;
+			} catch (Exception e) {
+				Throwable c = e.getCause() != null ? e.getCause() : e;
+				if (!errors.isEmpty()) errors.append("; ");
+				errors.append(URI.create(url).getHost()).append(": ").append(c.getClass().getSimpleName())
+						.append(c.getMessage() == null ? "" : " " + c.getMessage());
+			}
+		}
+		return null;
+	}
+
 	private CompletableFuture<String> get(String url) {
 		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15))
 				.header("User-Agent", "GardenProfit (Minecraft mod)").GET().build();
-		return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(HttpResponse::body);
+		return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+			if (r.statusCode() != 200) throw new IllegalStateException("HTTP " + r.statusCode());
+			return r.body();
+		});
+	}
+
+	public String binSourceUsed() {
+		return binSourceUsed;
+	}
+
+	public long lastBinsMillis() {
+		return lastBinsAt;
+	}
+
+	public long lastAttemptMillis() {
+		return lastAttempt;
 	}
 
 	static String normalize(String name) {
@@ -194,6 +250,12 @@ public final class PriceService implements PriceSource {
 		if (quotes.containsKey(key) || idToName.containsKey(key)) return key;
 		String id = nameToId.get(normalize(key));
 		if (id != null) return id;
+		// Bücher/Gemstones/Runen: ID aus dem Namen ableiten (aus BlazeUtils ItemIds)
+		String canon = dev.gardenprofit.core.price.ItemIds.canonical(key);
+		id = nameToId.get(normalize(canon));
+		if (id != null) return id;
+		var guess = dev.gardenprofit.core.price.ItemIds.guessId(canon);
+		if (guess.isPresent() && (quotes.containsKey(guess.get()) || idToName.containsKey(guess.get()))) return guess.get();
 		int semi = key.indexOf(';');
 		if (semi > 0 && quotes.containsKey(key.substring(0, semi))) return key.substring(0, semi);
 		return null;

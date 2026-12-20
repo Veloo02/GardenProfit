@@ -69,6 +69,12 @@ public final class VisitorOfferParser {
 		return new ItemAmount(l, 1);
 	}
 
+	/** Bücher als Bazaar-ID, sonst Name (ohne Symbolzeichen). */
+	private static ItemAmount item(String name, long amount) {
+		String n = dev.gardenprofit.core.price.ItemIds.canonical(name);
+		return new ItemAmount(dev.gardenprofit.core.price.ItemIds.guessId(n).orElse(n), amount);
+	}
+
 	static ItemAmount rewardLine(String l) {
 		String lower = l.toLowerCase(Locale.ROOT);
 		for (String w : WORTHLESS) if (lower.endsWith(w)) return null;
@@ -77,10 +83,10 @@ public final class VisitorOfferParser {
 			String item = m.group("item").strip();
 			long amount = Numbers.parseShortLong(m.group("amount"), 1);
 			if (item.equals("Brass") || item.equals("Copper")) return new ItemAmount("SKYBLOCK_COPPER", amount);
-			return new ItemAmount(item, amount);
+			return item(item, amount);
 		}
 		m = NAME_X_AMOUNT.matcher(l);
-		if (m.matches()) return new ItemAmount(m.group("item").strip(), Patterns.number(m.group("amount")));
-		return new ItemAmount(l, 1);
+		if (m.matches()) return item(m.group("item").strip(), Patterns.number(m.group("amount")));
+		return item(l, 1);
 	}
 }

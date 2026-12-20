@@ -36,6 +36,38 @@ public final class DumpWriter {
 		while (CHAT.size() > CHAT_BUFFER) CHAT.removeFirst();
 	}
 
+	private static String ago(long ms) {
+		return ms <= 0 ? "never" : (System.currentTimeMillis() - ms) / 1000 + " s ago";
+	}
+
+	/** Preis-Status und je gebuchtem Item: Menge, gezählter Wert, alle Preisarten (aus BlazeUtils 0.3.15). */
+	private static void appendPrices(StringBuilder b) {
+		var p = GardenProfit.PRICES;
+		var cfg = GardenProfit.config();
+		b.append("known: ").append(p.known()).append("  last update: ").append(ago(p.lastUpdateMillis()))
+				.append("  last try: ").append(ago(p.lastAttemptMillis())).append("  error: '").append(p.lastError()).append("'\n");
+		b.append("BIN source: ").append(p.binSourceUsed().isEmpty() ? "none" : p.binSourceUsed()).append("  BIN age: ")
+				.append(ago(p.lastBinsMillis())).append("  price source: ").append(cfg.priceSource.label)
+				.append("  brass: ").append(String.format(java.util.Locale.ROOT, "%.1f", GardenProfit.tracker().valuer().brass())).append('\n');
+		var t = GardenProfit.tracker();
+		var v = t.valuer();
+		var l = t.sessions().session();
+		for (var s : dev.gardenprofit.core.track.Source.values()) {
+			for (var line : l.breakdown(s, v)) {
+				String item = line.item();
+				b.append(s.name()).append("  ").append(item == null ? "coins" : item).append(" -> ")
+						.append(item == null ? "" : String.valueOf(p.resolveId(item))).append("  x").append(line.amount())
+						.append(String.format(java.util.Locale.ROOT, "  = %,.0f", line.coins())).append(line.known() ? "" : "  NO PRICE");
+				if (item != null) {
+					var q = p.quote(item);
+					b.append(String.format(java.util.Locale.ROOT, "  [offer %.1f, instant %.1f, buy %.1f, bin %.1f, npc %.1f]",
+							q.sellOffer(), q.instantSell(), q.instantBuy(), q.lowestBin(), q.npc()));
+				}
+				b.append('\n');
+			}
+		}
+	}
+
 	/** @return Pfad der Datei oder null */
 	public static Path write(Minecraft mc) {
 		StringBuilder b = new StringBuilder();
@@ -43,6 +75,9 @@ public final class DumpWriter {
 		var t = GardenProfit.tracker();
 		b.append("== State ==\ninGarden=").append(t.inGarden()).append(" noCultivating=").append(t.noCultivating())
 				.append(" prices=").append(GardenProfit.PRICES.known()).append(" ").append(GardenProfit.PRICES.lastError()).append('\n');
+
+		b.append("\n== Prices ==\n");
+		appendPrices(b);
 
 		b.append("\n== Sidebar (raw | cleaned) ==\nTitle: ").append(SidebarReader.title(mc)).append('\n');
 		for (String line : SidebarReader.rawLines(mc)) b.append(line).append("   |   ").append(Text.clean(line)).append('\n');

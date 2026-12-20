@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * G11: Block „FARMING CONTEST REWARDS CLAIMED“ → Belohnungen. Zeilen nach „REWARDS“ werden gesammelt, bis eine Zeile
  * kein Belohnungsformat hat oder 1 s vergeht. Mehrere „»“-Zeilen (Sammel-Abholung) = mehrere Contests, eine Buchung.
- * Bücher: „1x Turbo-Cacti I Book“ → Bazaar-ID {@code ENCHANTMENT_TURBO_CACTI_1} (❓). Medaillen als MEDAL_GOLD/SILVER/BRONZE.
+ * Bücher: „1x Turbo-Cacti I Book“ → Bazaar-ID {@code ENCHANTMENT_TURBO_CACTI_1} (über {@code ItemIds}). Medaillen als MEDAL_GOLD/SILVER/BRONZE.
  */
 public final class ContestClaimParser {
 	public static final long TIMEOUT_MS = 1_000;
@@ -17,7 +17,6 @@ public final class ContestClaimParser {
 	private static final Pattern X_NAME = Pattern.compile("(?<amount>[\\d,]+)x (?<item>.+)");
 	private static final Pattern PLUS = Pattern.compile("\\+(?<amount>[\\d,]+) (?<item>.+)");
 	private static final Pattern MEDALS = Pattern.compile("(?<kind>gold|silver|bronze) medals?", Pattern.CASE_INSENSITIVE);
-	private static final Pattern BOOK = Pattern.compile("(?<name>.+?) (?<level>[IVX]+)(?: Book)?");
 
 	public record Claim(int contests, List<ItemAmount> rewards) {
 	}
@@ -95,16 +94,6 @@ public final class ContestClaimParser {
 			return null;
 		}
 		if (item.startsWith("Carnival Ticket")) return RECOGNIZED_NO_VALUE;
-		if (item.startsWith("Turbo-")) return new ItemAmount(bookId(item), n);
-		return new ItemAmount(item, n);
-	}
-
-	/** „Turbo-Cacti I Book“ → „ENCHANTMENT_TURBO_CACTI_1“ (❓ Bazaar-ID prüfen). */
-	static String bookId(String item) {
-		Matcher b = BOOK.matcher(item);
-		if (!b.matches()) return item;
-		String name = b.group("name").toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace(' ', '_');
-		int lvl = dev.gardenprofit.core.text.Numbers.roman(b.group("level"));
-		return "ENCHANTMENT_" + name + "_" + Math.max(1, lvl);
+		return new ItemAmount(dev.gardenprofit.core.price.ItemIds.guessId(item).orElse(item), n);
 	}
 }

@@ -149,7 +149,7 @@ class ParserTest {
 		var o = VisitorOfferParser.parse(List.of("Items Required:", " Wheat x1,280", " Enchanted Potato x4", "", "Rewards:", " +40 Copper",
 				" +2x Gold Essence", " Dedication IV Book x1"));
 		assertEquals(List.of(new ItemAmount("Wheat", 1280), new ItemAmount("Enchanted Potato", 4)), o.required());
-		assertEquals(List.of(new ItemAmount("SKYBLOCK_COPPER", 40), new ItemAmount("Gold Essence", 2), new ItemAmount("Dedication IV Book", 1)),
+		assertEquals(List.of(new ItemAmount("SKYBLOCK_COPPER", 40), new ItemAmount("Gold Essence", 2), new ItemAmount("ENCHANTMENT_DEDICATION_4", 1)),
 				o.rewards());
 	}
 
