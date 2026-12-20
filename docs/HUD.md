@@ -45,4 +45,5 @@ Mockup: `mockup-hud.png`.
 Öffnet man das eigene Inventar (E) in der Garden, wird das Panel darüber gezeichnet; darunter (bzw. darüber, wenn unten kein Platz) zwei Knöpfe im BlazeUtils-Stil (dunkles Kästchen, farbige Unterkante):
 - **Stop** (orange) / **Resume** (grün): hält Uhr und Zählen an (gleich wie der Schalter „Tracker“ in den Einstellungen).
 - **Reset** (rot): Session zurücksetzen, zweimal klicken innerhalb 3 s („Click again!“).
+- **Hover** über eine Quellenzeile (Farming, Pests, Visitors …): Tooltip mit den Top 10 Posten (Menge, Name, Wert), Rest als „+N more – /gp breakdown“. Seit 0.2.11.
 Code: `hud/InventoryPanel`.

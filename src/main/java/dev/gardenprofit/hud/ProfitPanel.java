@@ -16,6 +16,11 @@ import java.util.List;
 public final class ProfitPanel {
 	/** Zuletzt gezeichnete Fläche [x1, y1, x2, y2] (für den Editor). */
 	public static int[] bounds = {0, 0, 0, 0};
+	/** Zuletzt gezeichnete Quellenzeilen {x1, y1, x2, y2} mit ihrer Quelle (Hover im Inventar). */
+	public static final List<Row> ROWS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	public record Row(int x1, int y1, int x2, int y2, dev.gardenprofit.core.track.Source source) {
+	}
 	private static boolean errorLogged;
 
 	private ProfitPanel() {
@@ -52,7 +57,8 @@ public final class ProfitPanel {
 	/** @param maxRight rechter Rand, den das Panel nicht überschreiten darf (Inventar), -1 = keiner */
 	public static void draw(GuiGraphicsExtractor g, Font font, Config cfg, int maxRight) {
 		boolean sim = Simulation.active();
-		List<String> lines = PanelLines.build(GardenProfit.tracker(), sim);
+		List<dev.gardenprofit.core.track.Source> src = new java.util.ArrayList<>();
+		List<String> lines = PanelLines.build(GardenProfit.tracker(), sim, src);
 		String title = lines.getFirst(), time = PanelLines.uptime(GardenProfit.tracker(), sim, GardenProfit.now());
 		// Zeilen „Label: Wert“ → Label links, Wert rechtsbündig (wie BlazeUtils); Zeilen ohne „: “ ganz links
 		int w = Math.max(MIN_W, font.width(title) + GAP + font.width(time));
@@ -80,13 +86,18 @@ public final class ProfitPanel {
 		g.text(font, time, w - font.width(time), 0, 0xFFFFFFFF, true);
 		g.fill(0, lineH, w, lineH + 1, HAIR);
 		int ly = lineH + 4;
+		List<Row> rows = new java.util.ArrayList<>();
 		for (int i = 1; i < lines.size(); i++) {
+			if (src.get(i) != null)
+				rows.add(new Row(x, Math.round(y + (ly - 1) * s), x + Math.round(w * s), Math.round(y + (ly + lineH - 1) * s), src.get(i)));
 			String[] lv = split(lines.get(i));
 			g.text(font, lv[0], 0, ly, 0xFFFFFFFF, true);
 			if (lv[1] != null) g.text(font, lv[1], w - font.width(lv[1]), ly, 0xFFFFFFFF, true);
 			ly += lineH;
 		}
 		g.pose().popMatrix();
+		ROWS.clear();
+		ROWS.addAll(rows);
 	}
 
 	/** „§7Farming: §6 24k“ → {„§7Farming“, „§6 24k“}; ohne „: “ → {Zeile, null}. */

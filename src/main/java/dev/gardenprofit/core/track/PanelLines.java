@@ -12,12 +12,24 @@ public final class PanelLines {
 	}
 
 	public static List<String> build(GardenTracker t, boolean simulating) {
+		return build(t, simulating, null);
+	}
+
+	/** @param rows wenn nicht null: je Zeile die Quelle (oder null) – für den Hover-Tooltip im Inventar */
+	public static List<String> build(GardenTracker t, boolean simulating, List<Source> rows) {
+		List<String> out = lines(t, simulating, rows);
+		if (rows != null) while (rows.size() < out.size()) rows.add(null);
+		return out;
+	}
+
+	private static List<String> lines(GardenTracker t, boolean simulating, List<Source> src) {
 		Settings st = t.settings();
 		Valuer v = t.valuer();
 		Ledger session = t.sessions().session(), total = t.sessions().total();
 		Ledger rows = st.rowsShowTotal && !simulating ? total : session;
 		List<String> out = new ArrayList<>();
 		out.add("§e§lGarden Profit Tracker" + (simulating ? " §7(sim)" : ""));
+		if (src != null) src.add(null);
 		double pending = simulating ? 0 : t.pendingFarming(); // vorläufig, bis die Sack-Meldung kommt
 		for (Source s : Source.values()) {
 			if (!st.on(s)) continue;
@@ -31,10 +43,15 @@ public final class PanelLines {
 					default -> "";
 				};
 				out.add("§7" + s.label + ": §6" + Fmt.shortNumber(val) + extra);
+				if (src != null) src.add(s);
 			} else if (s == Source.COMPOSTER_INPUT) {
-				if (val > 0) out.add("§aComposter input: §7(§c-" + Fmt.shortNumber(val) + "§7)");
+				if (val > 0) {
+					out.add("§aComposter input: §7(§c-" + Fmt.shortNumber(val) + "§7)");
+					if (src != null) src.add(s);
+				}
 			} else if (n > 0) {
 				out.add("§a" + s.label + ": §a" + n + " §7(§c-" + Fmt.shortNumber(val) + "§7)");
+				if (src != null) src.add(s);
 			}
 		}
 		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
@@ -52,6 +69,29 @@ public final class PanelLines {
 		if (t.stopped()) return "§cSTOPPED  §7" + Fmt.duration(ms);
 		if (!simulating && t.inGarden() && t.afk(now)) return "§6AFK  §7" + Fmt.duration(ms);
 		return "§7" + Fmt.duration(ms);
+	}
+
+	/** Hover im Inventar: die größten Posten einer Quelle (wie das Panel: Session bzw. Total laut E9). */
+	public static List<String> tooltip(GardenTracker t, Source s, boolean simulating, int max) {
+		Valuer v = t.valuer();
+		Ledger l = t.settings().rowsShowTotal && !simulating ? t.sessions().total() : t.sessions().session();
+		List<Ledger.Line> items = l.breakdown(s, v);
+		List<String> out = new ArrayList<>();
+		out.add((s.cost ? "§c" : "§a") + s.label + " §8(" + (l == t.sessions().total() ? "total" : "session") + ")");
+		if (s == Source.FARMING && !simulating && t.pendingFarming() > 0)
+			out.add("§7Pending (sack update): §6" + Fmt.shortNumber(t.pendingFarming()));
+		for (int i = 0; i < Math.min(max, items.size()); i++) {
+			Ledger.Line line = items.get(i);
+			if (line.item() == null) {
+				out.add("§7Coins: §6" + Fmt.shortNumber(line.coins()));
+				continue;
+			}
+			out.add("§7" + Fmt.grouped(line.amount()) + "x §f" + v.displayName(line.item()) + "§7: " + (s.cost ? "§c-" : "§6")
+					+ Fmt.shortNumber(line.coins()) + (line.known() ? "" : " §c?"));
+		}
+		if (items.size() > max) out.add("§8+" + (items.size() - max) + " more – /gp breakdown");
+		if (items.isEmpty()) out.add("§8Nothing yet");
+		return out;
 	}
 
 	/** B3: Aufschlüsselung (für Chat und Menüseite), ohne Farbcodes-Abhängigkeit im Inhalt. */

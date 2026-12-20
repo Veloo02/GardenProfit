@@ -11,6 +11,8 @@ import dev.gardenprofit.core.track.GardenTracker;
 import dev.gardenprofit.core.track.ItemFlow;
 import dev.gardenprofit.core.parse.SackChangeParser.Change;
 import dev.gardenprofit.core.track.Ledger;
+import dev.gardenprofit.core.track.PanelLines;
+import dev.gardenprofit.core.text.Text;
 import dev.gardenprofit.core.track.SessionManager;
 import dev.gardenprofit.core.track.Settings;
 import dev.gardenprofit.core.track.Source;
@@ -124,6 +126,22 @@ class TrackerTest {
 		prices.put("Cicada Symphony Vinyl", 900_000);
 		assertEquals(50_000, t.valuer().income("Cicada Symphony Vinyl"), 1e-9);
 		assertEquals(50_000, t.valuer().income("VINYL_BEETLE"), 1e-9);
+	}
+
+	@Test
+	void hoverTooltipTopItems() {
+		for (int i = 0; i < 12; i++) prices.put("Item" + i, 1_000 * (i + 1));
+		t.setInGarden(true);
+		for (int i = 0; i < 12; i++) t.onSack(List.of(ch("Item" + i, 1, "Garden Sack")), 30_000, now);
+		t.tick(now + ItemFlow.HOLD_MS + ItemFlow.EXPECT_MS);
+		List<Source> rows = new java.util.ArrayList<>();
+		List<String> lines = PanelLines.build(t, false, rows);
+		assertEquals(lines.size(), rows.size());
+		assertTrue(rows.contains(Source.PESTS));
+		List<String> tip = PanelLines.tooltip(t, Source.PESTS, false, 10);
+		assertEquals(12, tip.size()); // Titel + 10 + „+2 more“
+		assertTrue(Text.clean(tip.get(1)).startsWith("1x Item11"));
+		assertTrue(Text.clean(tip.getLast()).startsWith("+2 more"));
 	}
 
 	@Test

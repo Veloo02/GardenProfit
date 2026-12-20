@@ -3,6 +3,7 @@ package dev.gardenprofit.hud;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.Config;
 import dev.gardenprofit.config.ConfigManager;
+import dev.gardenprofit.core.track.PanelLines;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -41,6 +42,12 @@ public final class InventoryPanel {
 					if (!visible()) return;
 					ProfitPanel.draw(g, mc.font, GardenProfit.config(), (s.width - INVENTORY_WIDTH) / 2 - 4);
 					buttons(g, mc.font);
+					for (ProfitPanel.Row r : ProfitPanel.ROWS) {
+						if (mx >= r.x1() && mx < r.x2() && my >= r.y1() && my < r.y2()) {
+							tooltip(g, mc.font, PanelLines.tooltip(GardenProfit.tracker(), r.source(), Simulation.active(), TOP), mx, my, s.width, s.height);
+							break;
+						}
+					}
 				} catch (Exception e) {
 					BUTTONS.clear();
 					if (!errorLogged) {
@@ -59,6 +66,32 @@ public final class InventoryPanel {
 				return true;
 			});
 		});
+	}
+
+	/** Top-N-Posten im Hover. */
+	private static final int TOP = 10;
+
+	/** Eigener Tooltip (dunkler Kasten, BlazeUtils-Stil) neben der Maus; ragt nie ins Inventar, notfalls kleiner. */
+	private static void tooltip(GuiGraphicsExtractor g, Font font, List<String> lines, int mx, int my, int sw, int sh) {
+		int w = 0;
+		for (String l : lines) w = Math.max(w, font.width(l));
+		int lineH = font.lineHeight + 1, bw = w + 8, bh = lines.size() * lineH + 4;
+		// das Spielermodell im Inventar würde über den Tooltip gezeichnet → links davon bleiben
+		int invLeft = (sw - INVENTORY_WIDTH) / 2 - 2;
+		float s = bw > invLeft ? Math.max(0.5f, invLeft / (float) bw) : 1f;
+		int x = Math.max(0, Math.min(mx + 12, Math.round(invLeft - bw * s)));
+		int y = Math.max(0, Math.min(my + 10, Math.round(sh - bh * s)));
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(s, s);
+		g.fill(0, 0, bw, bh, 0xF01E1E1E);
+		g.fill(0, bh - 1, bw, bh, 0xFF55FF55);
+		int ly = 3;
+		for (String l : lines) {
+			g.text(font, l, 4, ly, 0xFFFFFFFF, true);
+			ly += lineH;
+		}
+		g.pose().popMatrix();
 	}
 
 	private static boolean visible() {

@@ -24,8 +24,9 @@ public final class Fmt {
 		} else {
 			return String.format(Locale.ROOT, "%.0f", v);
 		}
-		String num = Math.abs(n) >= 100 ? String.format(Locale.ROOT, "%.0f", n) : String.format(Locale.ROOT, "%.1f", n);
-		if (num.endsWith(".0")) num = num.substring(0, num.length() - 2);
+		// eine Nachkommastelle mehr als früher (Nutzerwunsch 20.12.): 2.71M, 74.52k, 435.3k
+		String num = Math.abs(n) >= 100 ? String.format(Locale.ROOT, "%.1f", n) : String.format(Locale.ROOT, "%.2f", n);
+		if (num.contains(".")) num = num.replaceAll("0+$", "").replaceAll("\\.$", "");
 		return num + suffix;
 	}
 
