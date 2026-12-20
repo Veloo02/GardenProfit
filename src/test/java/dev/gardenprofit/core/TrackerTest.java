@@ -161,6 +161,7 @@ class TrackerTest {
 		assertEquals(250_000, t.valuer().income("Slug"), 1e-9);
 		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);
 		assertEquals(100_000, t.valuer().income("Tool Exp Capsule"), 1e-9);
+		assertEquals(250_000, t.valuer().income("Overclocker 3000"), 1e-9);
 	}
 
 	@Test
@@ -497,10 +498,10 @@ class TrackerTest {
 		t.tick(now + 2_000);
 		assertEquals(271, amount(Source.CONTESTS, "Jacob's Ticket"));
 		assertEquals(8, amount(Source.CONTESTS, Valuer.MEDAL_GOLD));
-		assertEquals(271_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+		assertEquals(271_000 + 4 * 250_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
 		settings.countMedals = true;
 		t.applySettings();
-		assertEquals(271_000 + 8 * 16 * 1_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
+		assertEquals(271_000 + 4 * 250_000 + 8 * 16 * 1_000, session().value(Source.CONTESTS, t.valuer()), 1e-9);
 	}
 
 	// ---------------------------------------------------------------- Consumables

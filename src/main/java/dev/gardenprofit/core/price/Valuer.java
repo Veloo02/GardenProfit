@@ -19,6 +19,7 @@ public final class Valuer {
 	static final java.util.Map<String, Double> FIXED = java.util.Map.of(
 			"quickdraw chip", 25_000.0, "quickdraw_garden_chip", 25_000.0,
 			"tool exp capsule", 100_000.0, "tool_exp_capsule", 100_000.0,
+			"overclocker 3000", 250_000.0, "overclocker_3000", 250_000.0,
 			"slug", 250_000.0); // Slug-Pet droppt nur noch Common
 
 
