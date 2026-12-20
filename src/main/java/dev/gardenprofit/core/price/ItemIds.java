@@ -45,6 +45,25 @@ public final class ItemIds {
 		return "Enchanted Book (" + m.group(1).strip() + " " + ROMAN[lvl] + ")";
 	}
 
+	/** „Enchanted Book (Pesterminator I)“ → „Pesterminator I“, sonst unverändert (wie das Buch im Inventar heißt). */
+	public static String bookName(String name) {
+		String n = canonical(name);
+		Matcher m = BOOK.matcher(n);
+		return m.matches() ? m.group(1).strip() + " " + m.group(2) : n;
+	}
+
+	/** Buch aus custom_data {@code enchantments:{pesterminator:1}} → „Pesterminator I“ (null bei mehreren/keinen). */
+	public static String bookFromEnchant(String ench, int level) {
+		if (ench == null || ench.isEmpty() || level < 1 || level >= ROMAN.length) return null;
+		StringBuilder b = new StringBuilder();
+		for (String w : ench.toLowerCase(Locale.ROOT).replace("ultimate_", "").split("_")) {
+			if (w.isEmpty()) continue;
+			if (b.length() > 0) b.append(' ');
+			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+		}
+		return b + " " + ROMAN[level];
+	}
+
 	/** ID für Bücher („ENCHANTMENT_TURBO_CACTI_1“), Gemstones („FINE_OPAL_GEM“) und Runen („X_RUNE;1“), sonst leer. */
 	public static Optional<String> guessId(String name) {
 		if (name == null) return Optional.empty();

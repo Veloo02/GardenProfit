@@ -34,7 +34,7 @@ public final class PestParser {
 	public static Optional<ItemAmount> rare(String clean) {
 		Matcher m = Patterns.get("pestRare").matcher(clean);
 		if (!m.matches()) return Optional.empty();
-		String item = dev.gardenprofit.core.price.ItemIds.canonical(m.group("item"));
+		String item = dev.gardenprofit.core.price.ItemIds.bookName(m.group("item"));
 		if (item.startsWith("You dropped ")) return Optional.empty();
 		long amount = m.group("amount") == null ? 1 : Patterns.number(m.group("amount"));
 		return amount > 0 ? Optional.of(new ItemAmount(item, amount)) : Optional.empty();

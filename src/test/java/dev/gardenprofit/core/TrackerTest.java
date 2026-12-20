@@ -524,6 +524,20 @@ class TrackerTest {
 	}
 
 	@Test
+	void pesterminatorBookFromInventory() {
+		prices.put("Pesterminator I", 3_400);
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onChat("RARE DROP! Enchanted Book (+130)", now);
+		t.onGardenInventory(Map.of("Pesterminator I", 1L), false, null, now + 500);
+		t.tick(now + 200_000);
+		assertEquals(1, amount(Source.PESTS, "Pesterminator I"));
+		assertEquals(0, amount(Source.PESTS, "Enchanted Book"));
+		assertEquals(3_400, session().value(Source.PESTS, t.valuer()), 1e-6);
+		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookFromEnchant("pesterminator", 1));
+		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookName("Enchanted Book (Pesterminator I)"));
+	}
+
+	@Test
 	void biofuelFixed2500() {
 		assertEquals(2_500, t.valuer().income("Biofuel"), 1e-9);
 	}

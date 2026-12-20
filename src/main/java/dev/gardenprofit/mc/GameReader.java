@@ -70,7 +70,7 @@ public final class GameReader {
 			if (s.isEmpty()) continue;
 			String sid = ItemData.skyblockId(ItemData.tag(s));
 			if (ids.contains(sid)) counts.merge(sid, s.getCount(), Integer::sum);
-			byName.merge(ItemIds.canonical(Text.clean(s.getHoverName().getString())), (long) s.getCount(), Long::sum);
+			byName.merge(name(s, sid), (long) s.getCount(), Long::sum);
 		}
 		t.onInventory(counts, screen != null, tick - lastDropTick <= DROP_TICKS, now);
 		// Sack-Items, die ins Inventar gehen (ItemFlow)
@@ -116,5 +116,21 @@ public final class GameReader {
 	/** Für den Hinweis im Menü: beobachtete Consumables. */
 	public static List<ConsumableWatcher.Tracked> tracked() {
 		return GardenProfit.tracker().settings().consumables;
+	}
+
+	/** Anzeigename fürs Zählen; Bücher („Enchanted Book“) nach ihrer einen Verzauberung („Pesterminator I“). */
+	private static String name(ItemStack s, String sid) {
+		if ("ENCHANTED_BOOK".equals(sid)) {
+			try {
+				net.minecraft.nbt.CompoundTag e = ItemData.tag(s).getCompoundOrEmpty("enchantments");
+				if (e.size() == 1) {
+					String k = e.keySet().iterator().next();
+					String book = ItemIds.bookFromEnchant(k, e.getIntOr(k, 0));
+					if (book != null) return book;
+				}
+			} catch (Exception ignored) {
+			}
+		}
+		return ItemIds.canonical(Text.clean(s.getHoverName().getString()));
 	}
 }

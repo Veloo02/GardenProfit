@@ -226,6 +226,8 @@ public final class GardenTracker {
 			return;
 		}
 		Optional<ItemAmount> rare = PestParser.rare(clean);
+		// „RARE DROP! Enchanted Book“ nennt die Verzauberung nicht → zählt über das Inventar (Pesterminator I)
+		if (rare.isPresent() && rare.get().item().equalsIgnoreCase("Enchanted Book")) return;
 		if (rare.isPresent()) {
 			income(Source.PESTS, rare.get().item(), rare.get().amount());
 			flow.expect(Source.PESTS, rare.get().item(), rare.get().amount(), false, now);

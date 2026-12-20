@@ -61,7 +61,9 @@ public final class ItemFlow {
 			"quickdraw chip", Source.FARMING,
 			"bookworm's favorite book", Source.PESTS,
 			"clipped wings", Source.PESTS,
-			"chirping stereo", Source.PESTS);
+			"chirping stereo", Source.PESTS,
+			// Buch aus Pests geht ins Inventar (Nutzer 20.12.: fehlte), Name aus custom_data
+			"pesterminator i", Source.PESTS);
 
 	private final Booker booker;
 	private final List<Pending> expected = new ArrayList<>();
