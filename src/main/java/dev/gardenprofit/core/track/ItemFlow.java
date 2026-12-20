@@ -173,7 +173,10 @@ public final class ItemFlow {
 	/** Standardquelle eines Items: Agronomy Sack und Crops → Farming, sonst Pests. */
 	public Source defaultSource(String item, String sack) {
 		String s = sack != null ? sack : known.get(norm(item));
-		if (s != null) return SackChangeParser.farming(s) ? Source.FARMING : Source.PESTS;
+		if (s != null) {
+			if (SackChangeParser.greenhouse(s)) return Source.GREENHOUSE;
+			return SackChangeParser.farming(s) ? Source.FARMING : Source.PESTS;
+		}
 		Source fixed = ALWAYS.get(norm(item));
 		if (fixed != null) return fixed;
 		return CropType.isFarmItem(item) ? Source.FARMING : Source.PESTS;

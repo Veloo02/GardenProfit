@@ -49,6 +49,11 @@ public final class SackChangeParser {
 		return any(sack, "farmingSack");
 	}
 
+	/** Mutations Sack → Greenhouse (eigene Zeile, Nutzerwunsch 20.12.). */
+	public static boolean greenhouse(String sack) {
+		return any(sack, "greenhouseSack");
+	}
+
 	private static boolean any(String sack, String pattern) {
 		if (sack == null) return false;
 		for (String part : sack.split(",")) if (Patterns.get(pattern).matcher(part.strip()).matches()) return true;

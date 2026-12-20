@@ -41,7 +41,9 @@ public final class Patterns {
 		DEFAULTS.put("sackLine", "(?<amount>[+-][\\d,]+) (?<item>.+) \\((?<sack>.+? Sack)\\)");
 		// Sacks, deren Zugänge zählen (Nutzer 20.12.: alles Wichtige liegt in Agronomy-, Vinyl- und Garden-Sack)
 		// Hypixel schreibt „(Agronomy Sack, Agronomy Sack)“ bzw. „(Enchanted Agronomy Sack)“ – geprüft wird jeder Teil
-		DEFAULTS.put("trackedSack", "(?:Enchanted )?(?:Agronomy|Vinyl|Garden) Sack");
+		DEFAULTS.put("trackedSack", "(?:Enchanted )?(?:Agronomy|Vinyl|Garden|Mutations?) Sack");
+		// Greenhouse-Ernte (Mutationen) landet im Mutations Sack (PROFITQUELLEN Q7, ❓ Name per Dump prüfen)
+		DEFAULTS.put("greenhouseSack", "(?:Enchanted )?Mutations? Sack");
 		DEFAULTS.put("farmingSack", "(?:Enchanted )?Agronomy Sack");
 		DEFAULTS.put("sackWindow", ".*\\(Last (?<s>\\d+)s\\.\\)\\s*");
 		// Menü, in dem man Items zwischen Inventar und Sack verschiebt

@@ -881,4 +881,13 @@ class TrackerTest {
 		assertEquals(1, amount(Source.PESTS, "Field Mouse Shard"));
 		assertEquals(2, amount(Source.PESTS, "Keeled Slug Shard"));
 	}
+
+	@Test
+	void mutationsSackIsGreenhouse() {
+		prices.put("Ashwreath", 5_000);
+		t.onSack(java.util.List.of(new dev.gardenprofit.core.parse.SackChangeParser.Change("Ashwreath", 3, "Mutations Sack")), 30_000, now);
+		assertEquals(3, amount(Source.GREENHOUSE, "Ashwreath"));
+		assertEquals(0, amount(Source.PESTS, "Ashwreath"));
+		assertTrue(PanelLines.build(t, false, null).stream().anyMatch(l -> l.contains("Greenhouse")));
+	}
 }
