@@ -146,6 +146,15 @@ class TrackerTest {
 	}
 
 	@Test
+	void killsLeftValueRight() {
+		prices.put("Beady Eyes", 1_000);
+		t.sessions().session().addIncome(Source.PESTS, "Beady Eyes", 2, t.valuer());
+		t.sessions().session().count(Source.PESTS, 26);
+		String row = PanelLines.build(t, false).stream().map(Text::clean).filter(l -> l.startsWith("Pests")).findFirst().orElseThrow();
+		assertEquals("Pests (26 kills): 2k", row);
+	}
+
+	@Test
 	void bountifulInsideFarmingRow() {
 		prices.put("WHEAT", 2);
 		t.sessions().session().addIncome(Source.FARMING, "WHEAT", 1_000, t.valuer());

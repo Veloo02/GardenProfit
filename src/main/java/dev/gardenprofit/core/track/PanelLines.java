@@ -46,7 +46,8 @@ public final class PanelLines {
 					case VISITORS -> n > 0 ? " §8(" + n + ")" : "";
 					default -> "";
 				};
-				out.add("§7" + s.label + ": §6" + Fmt.shortNumber(val) + extra);
+				// Zähler links beim Namen, Wert rechtsbündig wie alle anderen (Nutzerwunsch 20.12.)
+				out.add("§7" + s.label + extra + "§7: §6" + Fmt.shortNumber(val));
 				if (src != null) src.add(s);
 			} else if (s == Source.COMPOSTER_INPUT) {
 				if (val > 0) {
