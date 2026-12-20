@@ -11,7 +11,7 @@ Mockup: `mockup-hud.png`.
 | Titel | `§e§lGarden Profit Tracker` | immer |
 | Farming | `§7Farming: §6<Wert>` (Crops + Rare Crops + Crop Fever) | Wert ≠ 0 |
 | Bountiful | seit 0.2.13 keine eigene Zeile: im Farming-Wert enthalten, im Hover von Farming als „Bountiful coins“ | – |
-| Pests | `§7Pests: §6<Wert> §8(<N> kills)` | Wert ≠ 0 |
+| Pests | `§7Pests §8(<N> kills)§7: §6<Wert>` (Zähler links, Wert rechtsbündig, seit 0.2.18) | Wert ≠ 0 |
 | Visitors | `§7Visitors: §6<Wert> §8(<N>)` | Wert ≠ 0 |
 | Contests | `§7Contests: §6<Wert>` | Wert ≠ 0 |
 | Greenhouse | `§7Greenhouse: §6<Wert>` | Wert ≠ 0 |
