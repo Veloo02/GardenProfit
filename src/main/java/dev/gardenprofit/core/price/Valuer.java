@@ -31,6 +31,8 @@ public final class Valuer {
 			java.util.Map.entry("chirping_stereo", 100_000.0),
 			java.util.Map.entry("rarefinder chip", 1_000_000.0),
 			java.util.Map.entry("rarefinder_garden_chip", 1_000_000.0),
+			java.util.Map.entry("beady eyes", 25_000.0),
+			java.util.Map.entry("beady_eyes", 25_000.0),
 			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 
 

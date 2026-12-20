@@ -147,8 +147,8 @@ class TrackerTest {
 
 	@Test
 	void killsLeftValueRight() {
-		prices.put("Beady Eyes", 1_000);
-		t.sessions().session().addIncome(Source.PESTS, "Beady Eyes", 2, t.valuer());
+		prices.put("Mantid Claw", 1_000);
+		t.sessions().session().addIncome(Source.PESTS, "Mantid Claw", 2, t.valuer());
 		t.sessions().session().count(Source.PESTS, 26);
 		String row = PanelLines.build(t, false).stream().map(Text::clean).filter(l -> l.startsWith("Pests")).findFirst().orElseThrow();
 		assertEquals("Pests (26 kills): 2k", row);
@@ -174,6 +174,7 @@ class TrackerTest {
 		assertEquals(250_000, t.valuer().income("Overclocker 3000"), 1e-9);
 		assertEquals(25_000, t.valuer().income("Clipped Wings"), 1e-9);
 		assertEquals(100_000, t.valuer().income("Chirping Stereo"), 1e-9);
+		assertEquals(25_000, t.valuer().income("Beady Eyes"), 1e-9);
 	}
 
 	@Test
