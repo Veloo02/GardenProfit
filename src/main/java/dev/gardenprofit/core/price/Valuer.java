@@ -30,6 +30,8 @@ public final class Valuer {
 	public boolean countMedals = false;
 	/** E13: Spray-Köder (Pest-Drops) beim Profit ignorieren (Nutzerwunsch 20.12.). */
 	public boolean ignoreSprayItems = true;
+	/** Bazaar-Steuer beim Verkauf in Prozent („Sell Sacks Now“: You earn = Summe − 1,00 %, Nutzer 20.12.). */
+	public double bazaarTaxPercent = 1.0;
 	/** Köder für den Sprayonator, droppen auch von Pests. */
 	public static final java.util.Set<String> SPRAY_ITEMS = java.util.Set.of(
 			"compost", "honey jar", "dung", "plant matter", "tasty cheese", "jelly",
@@ -87,17 +89,26 @@ public final class Valuer {
 		if (isVinyl(key)) return VINYL_NPC;
 		Double fixed = FIXED.get(key.toLowerCase(java.util.Locale.ROOT));
 		if (fixed != null) return fixed;
-		double v = PricePick.income(source.quote(key), mode);
+		Quote q = source.quote(key);
+		double v = afterTax(q, PricePick.income(q, mode));
 		// Crops: Spieler verkaufen meist die Enchanted-Form → Maximum aus Basis-Crop und Enchanted ÷ Faktor (nicht bei NPC)
 		CropType crop = CropType.byItemId(key);
 		if (crop != null && crop.enchantedId != null && mode != PriceMode.NPC) {
-			double e = PricePick.income(source.quote(crop.enchantedId), mode);
+			Quote eq = source.quote(crop.enchantedId);
+			double e = afterTax(eq, PricePick.income(eq, mode));
 			if (Quote.ok(e)) {
 				double per = e / crop.enchantedFactor;
 				if (Double.isNaN(v) || per > v) v = per;
 			}
 		}
 		return v;
+	}
+
+	/** Preis kam vom Bazaar (Sell Offer/Instant Sell, nicht NPC/BIN) → Steuer abziehen. */
+	private double afterTax(Quote q, double v) {
+		if (q == null || !Quote.ok(v) || bazaarTaxPercent <= 0) return v;
+		boolean bazaar = (Quote.ok(q.sellOffer()) && v == q.sellOffer()) || (Quote.ok(q.instantSell()) && v == q.instantSell());
+		return bazaar ? v * (1 - bazaarTaxPercent / 100) : v;
 	}
 
 	/** Vinyl per Name („Cicada Symphony Vinyl“) oder ID (enthält VINYL). */

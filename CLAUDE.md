@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (20.12.2026, 0.2.16) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **80 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (20.12.2026, 0.2.17) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **81 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.17 (Nutzer: „150k falsch bei 5-min-Test ist fatal“):** „Sell Sacks Now“: Summe der Zeilen 5.723.103, „You earn“ 5.665.869 = genau −1,00 % Bazaar-Steuer. Tracker rechnete ohne Steuer → `Valuer.afterTax` zieht `bazaarTaxPercent` (Standard 1, nur config.json) von Bazaar-Preisen ab (nicht NPC/BIN/feste Werte). Unser Sack-Anteil im Dump 0.2.12: 5,725M vs 5,723M vor Steuer → Mengen/Preise passen, Rest war die Steuer.
 - **0.2.16 (Nutzer: „Item-Coins immer etwas daneben, 150k“):** Bazaar-Preise aus dem Orderbuch (`sell_summary[0]` = Instant Sell, `buy_summary[0]` = Sell Offer/Instant Buy) statt `quick_status` (Mittel der obersten 2 %), Ersatz quick_status. Wie „Sell Sacks Now“ (Cropie 25.001 vs 24.164). Gegen die echte API hier nicht prüfbar (api.hypixel.net im Container gesperrt) → Vergleich beim Nutzer.
 - **0.2.15 (Dump 0.2.12 + Sell Sacks 5,67M):** Mengen passen alle. Panel zeigte kurz ~300–490k weniger: 6 Vinyls aus dem Vinyl Sack ins Inventar genommen (Minus-Zeile ohne Menü) → sofort Minus, Inventar-Zugang erst nach 35 s. Jetzt: Minus-Zeile hebt wartende Inventar-Zugänge auf bzw. wartet 40 s (`ItemFlow.withdrawn`) auf den Zugang, erst dann Verlust. Session/Per Hour/Total als Kurzzahl (`Fmt.shortNumber`, Nutzerwunsch).
 - **0.2.14 (Nutzerwunsch):** Overclocker 3000 fest 250k (NPC, `Valuer.FIXED`).

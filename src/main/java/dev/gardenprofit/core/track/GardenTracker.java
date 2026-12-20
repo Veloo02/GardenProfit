@@ -67,6 +67,7 @@ public final class GardenTracker {
 		valuer.brassCustom = settings.brassCustom;
 		valuer.countMedals = settings.countMedals;
 		valuer.ignoreSprayItems = settings.ignoreSprayItems;
+		valuer.bazaarTaxPercent = settings.bazaarTaxPercent;
 		clock.setAfkMs(settings.afkSeconds * 1000L);
 		consumables.setTracked(settings.consumables);
 	}

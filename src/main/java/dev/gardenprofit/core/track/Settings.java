@@ -27,6 +27,8 @@ public class Settings {
 	public boolean countMedals = false;
 	/** E13: Spray-Köder (Plant Matter, Compost, Jelly …) beim Profit ignorieren */
 	public boolean ignoreSprayItems = true;
+	/** Bazaar-Steuer in % (nur config.json, Standard 1 % wie „Sell Sacks Now“; ohne Bazaar-Flipper-Upgrade 1,25) */
+	public double bazaarTaxPercent = 1.0;
 	/** E7 */
 	public int afkSeconds = 60;
 	/** E8 (0 = nie automatisch) */

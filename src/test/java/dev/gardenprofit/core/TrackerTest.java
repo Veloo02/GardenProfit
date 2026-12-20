@@ -35,6 +35,7 @@ class TrackerTest {
 	void setUp() {
 		prices = new TestPrices();
 		settings = new Settings();
+		settings.bazaarTaxPercent = 0; // Tests rechnen mit glatten Preisen; Steuer eigener Test
 		t = new GardenTracker(settings, new Valuer(prices), new SessionManager(null, null, now, 30 * 60_000L));
 		t.setInGarden(true);
 	}
@@ -162,6 +163,16 @@ class TrackerTest {
 		assertEquals(25_000, t.valuer().income("Quickdraw Chip"), 1e-9);
 		assertEquals(100_000, t.valuer().income("Tool Exp Capsule"), 1e-9);
 		assertEquals(250_000, t.valuer().income("Overclocker 3000"), 1e-9);
+	}
+
+	@Test
+	void bazaarTaxLikeSellSacksNow() {
+		// Sell Sacks Now 20.12.: Summe 5.723.103, You earn 5.665.869 = −1,00 %
+		settings.bazaarTaxPercent = 1.0;
+		t.applySettings();
+		prices.put("Cropie", 25_001);
+		assertEquals(24_750.99, t.valuer().income("Cropie"), 1e-6);
+		assertEquals(50_000, t.valuer().income("Cricket Choir Vinyl"), 1e-9); // feste NPC-Werte ohne Steuer
 	}
 
 	@Test

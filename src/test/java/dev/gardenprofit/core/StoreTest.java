@@ -18,6 +18,7 @@ class StoreTest {
 	void ledgerRoundTrip() {
 		TestPrices prices = new TestPrices().put("Enchanted Potato", 100);
 		Valuer v = new Valuer(prices);
+		v.bazaarTaxPercent = 0;
 		Ledger l = new Ledger(false, 5);
 		l.addIncome(Source.PESTS, "Enchanted Potato", 7, v);
 		l.addCoins(Source.BOUNTIFUL, 200);
