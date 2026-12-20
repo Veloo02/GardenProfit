@@ -53,6 +53,8 @@ public final class Patterns {
 		// „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“
 		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?) x(?<n>[\\d,]+)!");
 		// Compost aus dem Composter abgeholt (Nutzer 20.12.): zählt als Profit, Compost von Pests nicht
+		// Dump 0.2.34: „CHARM! You charmed the Slug and received 2 Keeled Slug Shards!“ (Shards gehen in die Hunting Box)
+		DEFAULTS.put("charmShard", "CHARM! You charmed the (?<mob>.+?) and received (?<n>[\\d,]+) (?<item>.+? Shard)s?!");
 		DEFAULTS.put("compostPickup", "Picked up (?<n>[\\d,]+)x? Compost!?");
 		DEFAULTS.put("composterAdded", "Added (?<n>[\\d,]+) (?<what>organic matter|fuel) to the composter!");
 		// G13 Buff

@@ -872,4 +872,13 @@ class TrackerTest {
 		assertEquals("Turbo-Mushrooms I", t.valuer().displayName("ENCHANTMENT_TURBO_MUSHROOMS_1"));
 		assertEquals("Pesterminator I", t.valuer().displayName("ENCHANTMENT_PESTERMINATOR_1"));
 	}
+
+	@Test
+	void charmShardsFromPests() {
+		prices.put("Keeled Slug Shard", 10_000).put("Field Mouse Shard", 2_000);
+		t.onChat("CHARM! You charmed the Field Mouse and received 1 Field Mouse Shard!", now);
+		t.onChat("CHARM! You charmed the Slug and received 2 Keeled Slug Shards!", now + 1000);
+		assertEquals(1, amount(Source.PESTS, "Field Mouse Shard"));
+		assertEquals(2, amount(Source.PESTS, "Keeled Slug Shard"));
+	}
 }

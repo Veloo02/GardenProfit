@@ -209,6 +209,13 @@ public final class GardenTracker {
 			flow.onSupercraft(now);
 			return;
 		}
+		// Shards von Pests (Charm): direkt buchen, landen in der Hunting Box (kein Sack/Inventar)
+		java.util.regex.Matcher shard = dev.gardenprofit.core.parse.Patterns.get("charmShard").matcher(clean);
+		if (shard.matches()) {
+			income(Source.PESTS, shard.group("item").strip(), dev.gardenprofit.core.parse.Patterns.number(shard.group("n")));
+			activity(now);
+			return;
+		}
 		java.util.regex.Matcher pick = dev.gardenprofit.core.parse.Patterns.get("compostPickup").matcher(clean);
 		if (pick.matches()) {
 			long n = Long.parseLong(pick.group("n").replace(",", ""));

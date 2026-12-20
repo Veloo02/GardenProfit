@@ -272,6 +272,11 @@ public final class PriceService implements PriceSource {
 		if (id != null) return id;
 		var guess = dev.gardenprofit.core.price.ItemIds.guessId(canon);
 		if (guess.isPresent() && (quotes.containsKey(guess.get()) || idToName.containsKey(guess.get()))) return guess.get();
+		// Shards: Bazaar-ID „SHARD_<NAME>“, falls die Item-Liste den Namen nicht kennt (❓ per Dump prüfen)
+		if (canon.endsWith(" Shard")) {
+			String sid = "SHARD_" + canon.substring(0, canon.length() - 6).strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+			if (quotes.containsKey(sid)) return sid;
+		}
 		int semi = key.indexOf(';');
 		if (semi > 0 && quotes.containsKey(key.substring(0, semi))) return key.substring(0, semi);
 		return null;
