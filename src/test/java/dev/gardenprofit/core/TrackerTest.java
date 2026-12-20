@@ -113,10 +113,33 @@ class TrackerTest {
 	// ---------------------------------------------------------------- Farming
 
 	@Test
-	void farmingCounterBooksNothingItself() {
+	void farmingCounterIsFallbackWithoutSackMessages() {
+		prices.put("POTATO_ITEM", 3);
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now);
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_002_400, false, false, now + 1_000);
 		assertTrue(session().isEmpty());
+		t.tick(now + 1_000 + GardenTracker.CROP_WAIT_MS);
+		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
+		assertEquals(7_200, session().value(Source.FARMING, t.valuer()), 1e-9);
+	}
+
+	@Test
+	void farmingCounterUnusedWhileSacksReport() {
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_002_400, false, false, now + 1_000);
+		t.onSack(List.of(ch("Potato", 2_400, "Agronomy Sack")), now + 20_000);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_003_000, false, false, now + 25_000); // Sack voll → Inventar
+		t.tick(now + 25_000 + GardenTracker.CROP_WAIT_MS);
+		assertEquals(2_400, amount(Source.FARMING, "POTATO_ITEM"));
+	}
+
+	@Test
+	void wheatSplitsIntoSeedsInFallback() {
+		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 10_000, false, false, now);
+		t.onHeldTool("THEORETICAL_HOE_WHEAT_3", "w", 11_000, false, false, now + 50);
+		t.tick(now + 50 + GardenTracker.CROP_WAIT_MS);
+		assertEquals(400, amount(Source.FARMING, "WHEAT"));
+		assertEquals(600, amount(Source.FARMING, "SEEDS"));
 	}
 
 	// ---------------------------------------------------------------- Sacks + Inventar (DATENMODELL §6a)
@@ -201,6 +224,17 @@ class TrackerTest {
 		t.tick(now + 2_100 + ItemFlow.HOLD_MS);
 		assertEquals(-160, amount(Source.FARMING, "POTATO_ITEM"));
 		assertEquals(2, amount(Source.FARMING, "Enchanted Potato"));
+	}
+
+	@Test
+	void compactorInInventoryKeepsValue() {
+		// Sack voll: Kakteen ins Inventar, Compactor macht daraus Enchanted Cactus Green (nie in einer Sack-Meldung gesehen)
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Cactus", 160L), false, null, now + 50);
+		t.onGardenInventory(Map.of("Enchanted Cactus Green", 1L), false, null, now + 100);
+		t.tick(now + 100 + ItemFlow.HOLD_MS);
+		assertEquals(0, amount(Source.FARMING, "CACTUS")); // +160 −160
+		assertEquals(1, amount(Source.FARMING, "Enchanted Cactus Green"));
 	}
 
 	@Test

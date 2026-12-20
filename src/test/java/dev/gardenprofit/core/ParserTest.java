@@ -247,6 +247,7 @@ class ParserTest {
 	void sackMessage() {
 		assertTrue(SackChangeParser.isSackMessage("[Sacks] +1,234 items, -5 items. (Last 30s.)"));
 		assertFalse(SackChangeParser.isSackMessage("Sacks are cool"));
+		assertTrue(SackChangeParser.isSackMessage("\uE00A [Sacks] +12 items. (Last 30s.)"));
 		var c = SackChangeParser.parse(List.of("§aAdded items:\n§a +1,234 §fPotato §7(Agronomy Sack)\n §a+11 §fDustgrain §7(Mutations Sack)\n"
 				+ "§7This message can be disabled in the settings.", "§cRemoved items:\n §c-11 §fFish Bait §7(Bait Sack)"));
 		assertEquals(List.of(new SackChangeParser.Change("Potato", 1_234, "Agronomy Sack"), new SackChangeParser.Change("Dustgrain", 11, "Mutations Sack"),

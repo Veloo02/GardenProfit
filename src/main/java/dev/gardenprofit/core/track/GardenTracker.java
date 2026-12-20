@@ -39,6 +39,13 @@ public final class GardenTracker {
 	/** Item-Zugänge über Sacks + Inventar (DATENMODELL §6a). */
 	private final ItemFlow flow = new ItemFlow(this::itemBooking);
 	private long lastInGardenAt = Long.MIN_VALUE / 4;
+	/** Ersatz, wenn keine Sack-Meldungen kommen (Hypixel-Einstellung aus): Crops vom Werkzeug-Zähler. */
+	public static final long CROP_WAIT_MS = 45_000, SACKS_DEAD_MS = 120_000;
+	private record CropGain(CropType crop, long amount, long at) {
+	}
+	private final java.util.ArrayDeque<CropGain> cropBuffer = new java.util.ArrayDeque<>();
+	private long lastSackAt = Long.MIN_VALUE / 4;
+	private long sackMessages;
 
 	private boolean inGarden;
 	private long lastKillAt = Long.MIN_VALUE / 4;
@@ -248,10 +255,34 @@ public final class GardenTracker {
 		// Crops selbst zählen über Sacks/Inventar (ItemFlow); der Zähler dient nur noch Bountiful und der Aktivzeit
 		activity(now);
 		bountiful.onCrops(d, now);
+		cropBuffer.add(new CropGain(crop, d, now));
+	}
+
+	/** Zuletzt eine Sack-Meldung mit gezähltem Sack gesehen (für Dump). */
+	public long lastSackAt() {
+		return lastSackAt;
+	}
+
+	public long sackMessages() {
+		return sackMessages;
+	}
+
+	/** Werkzeug-Zähler als Ersatz: nur wenn seit {@link #SACKS_DEAD_MS} keine Sack-Meldung kam. */
+	private void flushCrops(long now) {
+		while (!cropBuffer.isEmpty() && cropBuffer.peekFirst().at() + CROP_WAIT_MS <= now) {
+			CropGain c = cropBuffer.pollFirst();
+			if (now - lastSackAt <= SACKS_DEAD_MS) continue;
+			for (Map.Entry<String, Long> e : c.crop().split(c.amount()).entrySet()) income(Source.FARMING, e.getKey(), e.getValue());
+		}
 	}
 
 	/** G12 Sack-Meldung. */
 	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long now) {
+		if (changes.stream().anyMatch(c -> dev.gardenprofit.core.parse.SackChangeParser.tracked(c.sack()))) {
+			lastSackAt = now;
+			sackMessages++;
+			cropBuffer.removeIf(c -> c.at() <= now); // diese Crops stehen in der Sack-Meldung
+		}
 		flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, now);
 	}
 
@@ -282,6 +313,7 @@ public final class GardenTracker {
 	public boolean tick(long now) {
 		book(consumables.resolve(now));
 		flow.tick(now);
+		flushCrops(now);
 		contests.flush(now).ifPresent(c -> bookContest(c, now));
 		long add = clock.tick(now, inGarden && tracking());
 		return sessions.tick(now, inGarden, settings.newSessionMinutes * 60_000L, add);

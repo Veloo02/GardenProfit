@@ -90,7 +90,7 @@ public final class ItemFlow {
 	/** Zählt ein Inventar-Item? Gelerntes Sack-Item, Crop oder gerade erwartet. */
 	public boolean tracked(String item) {
 		if (item == null || item.isEmpty()) return false;
-		if (known.containsKey(norm(item)) || CropType.byLabel(item) != null) return true;
+		if (known.containsKey(norm(item)) || CropType.isFarmItem(item)) return true;
 		for (Pending p : expected) if (p.key.equals(norm(item))) return true;
 		return false;
 	}
@@ -99,7 +99,7 @@ public final class ItemFlow {
 	public Source defaultSource(String item, String sack) {
 		String s = sack != null ? sack : known.get(norm(item));
 		if (s != null) return s.startsWith("Agronomy") ? Source.FARMING : Source.PESTS;
-		return CropType.byLabel(item) != null ? Source.FARMING : Source.PESTS;
+		return CropType.isFarmItem(item) ? Source.FARMING : Source.PESTS;
 	}
 
 	// ------------------------------------------------------------------ Eingänge

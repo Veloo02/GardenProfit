@@ -42,6 +42,23 @@ public enum CropType {
 	}
 
 	/** Crop zum Werkzeug (SkyBlock-ID des gehaltenen Items) oder null. Sunflower-Hoe nachts = Moonflower. */
+	/** Gepresste Farming-Items (Compactor/Crafting), zählen wie Crops zu Farming und auch im Inventar. */
+	public static final java.util.Set<String> FARM_ITEMS = java.util.Set.of(
+			"enchanted wheat", "enchanted hay bale", "tightly-tied hay bale", "enchanted seeds", "box of seeds",
+			"enchanted carrot", "enchanted golden carrot", "enchanted potato", "enchanted baked potato",
+			"enchanted nether wart", "mutant nether wart", "enchanted pumpkin", "polished pumpkin",
+			"enchanted melon", "enchanted melon slice", "enchanted melon block", "enchanted glistering melon",
+			"enchanted cocoa beans", "enchanted cookie", "enchanted sugar", "enchanted sugar cane",
+			"enchanted cactus green", "enchanted cactus", "enchanted sunflower", "compacted sunflower",
+			"enchanted moonflower", "compacted moonflower", "enchanted wild rose", "compacted wild rose",
+			"enchanted red mushroom", "enchanted brown mushroom", "enchanted red mushroom block",
+			"enchanted brown mushroom block");
+
+	/** Crop oder gepresstes Farming-Item? */
+	public static boolean isFarmItem(String name) {
+		return name != null && (byLabel(name) != null || FARM_ITEMS.contains(name.toLowerCase(java.util.Locale.ROOT)));
+	}
+
 	/** Anzeigename (wie in Sack-Meldung/Inventar, z. B. „Cocoa Beans“) → Crop, sonst null. */
 	public static CropType byLabel(String name) {
 		if (name == null) return null;
