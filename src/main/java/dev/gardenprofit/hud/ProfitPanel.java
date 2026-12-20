@@ -67,7 +67,10 @@ public final class ProfitPanel {
 			w = Math.max(w, lv[1] == null ? font.width(lv[0]) : font.width(lv[0]) + GAP + font.width(lv[1]));
 		}
 		int lineH = font.lineHeight + 1;
-		int h = lineH + 4 + (lines.size() - 1) * lineH;
+		// Haarlinie über „Session Profit“ wie unter dem Titel (Nutzerwunsch 20.12.)
+		int sep = -1;
+		for (int i = 1; i < lines.size(); i++) if (lines.get(i).startsWith("§eSession Profit")) sep = i;
+		int h = lineH + 4 + (lines.size() - 1) * lineH + (sep > 1 ? 4 : 0);
 		Minecraft mc = Minecraft.getInstance();
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
 		float s = cfg.hudScale;
@@ -88,6 +91,10 @@ public final class ProfitPanel {
 		int ly = lineH + 4;
 		List<Row> rows = new java.util.ArrayList<>();
 		for (int i = 1; i < lines.size(); i++) {
+			if (i == sep && sep > 1) {
+				g.fill(0, ly + 1, w, ly + 2, HAIR);
+				ly += 4;
+			}
 			if (src.get(i) != null)
 				rows.add(new Row(x, Math.round(y + (ly - 1) * s), x + Math.round(w * s), Math.round(y + (ly + lineH - 1) * s), src.get(i)));
 			String[] lv = split(lines.get(i));

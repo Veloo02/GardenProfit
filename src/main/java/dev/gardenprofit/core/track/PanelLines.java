@@ -51,12 +51,12 @@ public final class PanelLines {
 				if (src != null) src.add(s);
 			} else if (s == Source.COMPOSTER_INPUT) {
 				if (val > 0) {
-					out.add("§aComposter input: §7(§c-" + Fmt.shortNumber(val) + "§7)");
+					out.add("§cComposter input§7: §c-" + Fmt.shortNumber(val));
 					if (src != null) src.add(s);
 				}
 			} else if (n > 0) {
 				// Anzahl links, Kosten rechtsbündig (wie Pests/Visitors)
-				out.add("§a" + s.label + " §8(" + n + ")§7: §c-" + Fmt.shortNumber(val));
+				out.add("§c" + s.label + " §8(" + n + ")§7: §c-" + Fmt.shortNumber(val)); // Ausgaben rot (Nutzerwunsch)
 				if (src != null) src.add(s);
 			}
 		}
