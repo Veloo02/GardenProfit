@@ -54,7 +54,9 @@ public class Settings {
 		List<String> l = activeGreenhousePlots();
 		if (l.size() >= 3) return false;
 		l.add(plot.strip());
+		int count = greenhousePlotCount;
 		setGreenhousePlots(l);
+		greenhousePlotCount = Math.max(count, l.size());
 		return true;
 	}
 
@@ -74,6 +76,7 @@ public class Settings {
 		List<String> l = new ArrayList<>(plots.subList(0, Math.min(3, plots.size())));
 		if (l.isEmpty() || l.equals(activeGreenhousePlots())) return false;
 		greenhousePlotCount = l.size();
+		while (l.size() < 3) l.add(""); // die Eingabefelder in /gp gh schreiben per Index
 		greenhousePlots = l;
 		return true;
 	}

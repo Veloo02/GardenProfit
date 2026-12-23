@@ -74,7 +74,7 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 | Purse steigt nach Pest-Kill | Pest-Coins nur 1.000–10.000 und ≤ 2 s nach Kill. |
 | Purse steigt durch Verkauf/Bank/AH | Nie buchen: nur ohne offenes Menü und nicht in 5 s nach Menü-Schließen (BlazeUtils `MobCoins`-Logik). |
 | Visitor-Belohnung im Chat und im gelesenen Angebot | Nur das Angebot (G9); Chat nur als Fallback. |
-| Rare Crop im Greenhouse | Zählt als Farming (Chat ist eindeutig), nicht als Greenhouse. |
+| Rare Crop im Greenhouse | In einem Greenhouse-Plot (`/gp gh`) zählt alles als Greenhouse, auch Rare Crops und Pests (Nutzerwunsch, seit 0.2.37). |
 | Item verschwindet, weil man es in den Composter füllt | Composter-Menü offen → Q8-Kosten, nicht K2. |
 | Item verschwindet beim Visitor | Visitor-Menü offen → schon in K3 enthalten, nicht K2. |
 
@@ -86,6 +86,8 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 | Sack-Meldung „-N Item“ | Seit 0.2.4: Minus bei derselben Quelle (Sack presst selbst: −640 Wheat / +4 Enchanted Wheat; `/gfs` ins Inventar: −N im Sack, +N im Inventar). **Kein** Minus, wenn im Zeitraum der Meldung („Last 28s.“) ein Menü offen war (Visitor, Bazaar, Sack-Menü, Composter). Ausnahme seit 0.2.8: Roh-Crop-Minus bis „+Enchanted × 160“ derselben Meldung wird **immer** verrechnet (Selbst-Pressen), nur der Rest folgt der Menü-Regel. Seit 0.2.15: Rest-Minus ohne Menü wartet 40 s auf den passenden Inventar-Zugang (Sack → Inventar = kein Verlust), wartende Inventar-Zugänge werden aufgehoben. |
 | Item kommt ins Inventar (Sack voll, kein Sack) | Nur Items, die schon einmal in einem gezählten Sack waren (`sackitems.json`), Crops oder gerade im Chat erwartete. Ohne offenes Menü, 1 s nach Menü-Schließen nicht. 35 s zurückhalten, dann zählen. |
 | Item verschwindet aus dem Inventar ohne Menü | Minus bei derselben Quelle (Compactor macht aus 160 Potato 1 Enchanted Potato, Wegwerfen). Seit 0.2.21 nur noch Crops/Farm-Items; andere Drops bleiben Profit (benutzt, verkauft). |
+| Im eigenen Inventar verschieben, Rüstung wechseln | Zählt nie: verglichen wird alles am Spieler (Inventar, Rüstung, Offhand, 2×2-Feld, Stapel am Mauszeiger; seit 0.2.41). |
+| Weggeworfen und wieder aufgehoben | Abgang wird 40 s gemerkt, der gleiche Zugang danach verschluckt (seit 0.2.41). |
 | Im Sack-Menü Inventar einlagern | Abgang wird gemerkt (40 s) und von der nächsten „+“-Zeile abgezogen. |
 | Item im Menü bekommen (Bazaar, AH, Handel, Crafting) | Nie zählen. |
 | Visitor-/Contest-Belohnung landet im Sack | Schon über das Angebot/den Chat-Block gebucht → passende Zugänge werden 45 s lang verschluckt. |

@@ -323,11 +323,13 @@ public final class ItemFlow {
 		keys.addAll(counts.keySet());
 		for (String k : keys) {
 			long d = counts.getOrDefault(k, 0L) - base.getOrDefault(k, 0L);
-			boolean gh = greenhouse && d > 0 && !tracked(k);
+			boolean gh = greenhouse && !tracked(k);
 			if (d == 0 || !(tracked(k) || gh)) continue;
-			if (d > 0) d -= take(withdrawn, k, d, now);
-			if (d > 0) held.add(new Pending(gh ? Source.GREENHOUSE : null, k, d, now + HOLD_MS, false));
-			else if (CropType.isFarmItem(k)) booker.book(defaultSource(k, null), bookKey(k), d); // Compactor: −160 Crops, +1 Enchanted
+			if (d > 0) {
+				d -= take(withdrawn, k, d, now);
+				d -= take(transferred, k, d, now); // gerade erst verschwunden (weggeworfen und aufgehoben) → kein neuer Drop
+				if (d > 0) held.add(new Pending(gh ? Source.GREENHOUSE : null, k, d, now + HOLD_MS, false));
+			} else if (CropType.isFarmItem(k)) booker.book(defaultSource(k, null), bookKey(k), d); // Compactor: −160 Crops, +1 Enchanted
 			// Drops, die später benutzt/verkauft/weggeworfen werden (Overclocker aufs Tool, Capsule), bleiben Profit (Nutzer 20.12.);
 			// landet das Item im Sack, wird der Sack-Zugang verschluckt
 			else transferred.add(new Pending(null, k, -d, now + TRANSFER_MS, false));

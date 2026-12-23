@@ -47,7 +47,7 @@ public final class GardenTracker {
 	private long lastInGardenAt = Long.MIN_VALUE / 4;
 	/** Ersatz, wenn keine Sack-Meldungen kommen (Hypixel-Einstellung aus): Crops vom Werkzeug-Zähler. */
 	public static final long CROP_WAIT_MS = 45_000, SACKS_DEAD_MS = 120_000;
-	private record CropGain(CropType crop, long amount, long at) {
+	private record CropGain(CropType crop, long amount, long at, boolean greenhouse) {
 	}
 	private final ArrayDeque<CropGain> cropBuffer = new ArrayDeque<>();
 	private long lastSackAt = Long.MIN_VALUE / 4;
@@ -180,7 +180,11 @@ public final class GardenTracker {
 	}
 
 	private void income(Source s, String item, long amount) {
-		s = route(s);
+		add(route(s), item, amount);
+	}
+
+	/** Einnahme auf genau diese Quelle buchen (ohne Greenhouse-Zuordnung nach dem aktuellen Plot). */
+	private void add(Source s, String item, long amount) {
 		if (!tracking() || !settings.on(s) || amount <= 0) return;
 		sessions.session().addIncome(s, item, amount, valuer);
 		Ledger t = sessions.totalOrNull();
@@ -403,7 +407,7 @@ public final class GardenTracker {
 		// Crops selbst zählen über Sacks/Inventar (ItemFlow); der Zähler dient nur noch Bountiful und der Aktivzeit
 		activity(now);
 		bountiful.onCrops(d, now);
-		cropBuffer.add(new CropGain(crop, d, now));
+		cropBuffer.add(new CropGain(crop, d, now, inGreenhouse));
 	}
 
 	/**
@@ -411,9 +415,15 @@ public final class GardenTracker {
 	 * (gespeichert wird erst, was die Sack-Meldung bzw. das Inventar meldet) – damit das Panel nicht 30 s hinterherhängt.
 	 */
 	public double pendingFarming() {
-		if (!tracking() || !settings.on(Source.FARMING)) return 0;
+		return pending(Source.FARMING);
+	}
+
+	/** Wie {@link #pendingFarming}, getrennt nach FARMING und GREENHOUSE (im Greenhouse-Plot geerntet). */
+	public double pending(Source s) {
+		if (s != Source.FARMING && s != Source.GREENHOUSE || !tracking() || !settings.on(s)) return 0;
 		double sum = 0;
 		for (CropGain c : cropBuffer) {
+			if (c.greenhouse() != (s == Source.GREENHOUSE)) continue;
 			for (Map.Entry<String, Long> e : c.crop().split(c.amount()).entrySet()) sum += e.getValue() * valuer.income(e.getKey());
 		}
 		return sum;
@@ -433,7 +443,8 @@ public final class GardenTracker {
 		while (!cropBuffer.isEmpty() && cropBuffer.peekFirst().at() + CROP_WAIT_MS <= now) {
 			CropGain c = cropBuffer.pollFirst();
 			if (now - lastSackAt <= SACKS_DEAD_MS) continue;
-			for (Map.Entry<String, Long> e : c.crop().split(c.amount()).entrySet()) income(Source.FARMING, e.getKey(), e.getValue());
+			for (Map.Entry<String, Long> e : c.crop().split(c.amount()).entrySet())
+				add(c.greenhouse() ? Source.GREENHOUSE : Source.FARMING, e.getKey(), e.getValue());
 		}
 	}
 
@@ -456,6 +467,7 @@ public final class GardenTracker {
 				&& settings.learnGreenhousePlot(plot)) {
 			settingsDirty = true;
 			inGreenhouse = true;
+			for (long[] x : ghSamples) if (x[0] >= plotSince) x[1] = 1; // auch diese Meldung zählt schon als Greenhouse
 		}
 		routeWindowMs = windowMs;
 		flow.greenhouse = mostlyGreenhouse(windowMs);

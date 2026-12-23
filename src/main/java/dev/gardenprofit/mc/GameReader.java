@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -72,8 +73,12 @@ public final class GameReader {
 			if (s.isEmpty()) continue;
 			String sid = ItemData.skyblockId(ItemData.tag(s));
 			if (ids.contains(sid)) counts.merge(sid, s.getCount(), Integer::sum);
-			byName.merge(name(s, sid), (long) s.getCount(), Long::sum);
 		}
+		// Alles, was der Spieler bei sich hat: auch Rüstung, Offhand, 2×2-Feld und der Stapel am Mauszeiger. Sonst sieht
+		// Verschieben oder Umziehen im Inventar wie „weg“ und „neu bekommen“ aus und zählt als Profit.
+		List<Slot> own = mc.player.inventoryMenu.slots;
+		for (int i = InventoryMenu.CRAFT_SLOT_START; i < own.size(); i++) countByName(byName, own.get(i).getItem());
+		countByName(byName, mc.player.containerMenu.getCarried());
 		t.onInventory(counts, screen != null, tick - lastDropTick <= DROP_TICKS, now);
 		// Sack-Items, die ins Inventar gehen (ItemFlow)
 		t.onGardenInventory(byName, menuOpen, menuOpen ? Text.clean(screen.getTitle().getString()) : null, now);
@@ -84,6 +89,10 @@ public final class GameReader {
 			if (tick % 20 == 0) readPlotMenu(t, cs);
 		}
 		if (t.takeSettingsDirty()) GardenProfit.settingsChanged();
+	}
+
+	private static void countByName(Map<String, Long> byName, ItemStack s) {
+		if (!s.isEmpty()) byName.merge(name(s, ItemData.skyblockId(ItemData.tag(s))), (long) s.getCount(), Long::sum);
 	}
 
 	private static void readPlotMenu(GardenTracker t, AbstractContainerScreen<?> cs) {

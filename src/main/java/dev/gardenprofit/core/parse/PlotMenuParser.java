@@ -17,7 +17,10 @@ public final class PlotMenuParser {
 	public record Slot(String name, List<String> lore) {
 	}
 
-	/** @return Greenhouse-Plots in Menü-Reihenfolge, null wenn das kein Plot-Menü ist oder keiner gefunden wurde */
+	/**
+	 * @return Greenhouse-Plots in Menü-Reihenfolge, null wenn das kein Plot-Menü ist, keiner gefunden wurde oder mehr als
+	 * 3 passen (mehr Greenhouses gibt es nicht – dann steht das Wort dort nur allgemein in der Lore)
+	 */
 	public static List<String> greenhousePlots(String title, List<Slot> slots) {
 		if (title == null || !Patterns.get("plotMenu").matcher(Text.clean(title).strip()).matches()) return null;
 		List<String> out = new ArrayList<>();
@@ -32,6 +35,6 @@ public final class PlotMenuParser {
 				}
 			}
 		}
-		return out.isEmpty() ? null : out;
+		return out.isEmpty() || out.size() > 3 ? null : out;
 	}
 }

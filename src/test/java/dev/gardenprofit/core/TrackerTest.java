@@ -949,4 +949,91 @@ class TrackerTest {
 		t.onSack(List.of(ch("Ashwreath", 3, "Mutations Sack")), 28_000, now + 32_000);
 		assertEquals(List.of("4"), settings.activeGreenhousePlots());
 	}
+
+	private void inPlot(String plot, long from, long ms) {
+		for (long at = from; at <= from + ms; at += 500) t.onSidebar(new SidebarParser.Info(-1, true, plot, -1), false, at);
+	}
+
+	/** Weggeworfen und wieder aufgehoben ist kein neuer Drop. */
+	@Test
+	void droppedAndPickedUpAgainIsNoProfit() {
+		prices.put("Euclid's Wheat Hoe", 50_000_000);
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L), false, null, now);
+		t.onGardenInventory(Map.of(), false, null, now + 100);
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L), false, null, now + 2_000);
+		t.tick(now + 60_000);
+		assertEquals(0, amount(Source.PESTS, "Overclocker 3000"));
+		// im Greenhouse zählt jeder Zugang – aber nicht das eigene Werkzeug
+		settings.greenhousePlots = new ArrayList<>(List.of("4"));
+		inPlot("4", now + 60_000, 0);
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L, "Euclid's Wheat Hoe", 1L), false, null, now + 60_000);
+		t.tick(now + 100_000);
+		session().amounts.clear();
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L), false, null, now + 100_100);
+		t.onGardenInventory(Map.of("Overclocker 3000", 1L, "Euclid's Wheat Hoe", 1L), false, null, now + 102_000);
+		t.tick(now + 160_000);
+		assertEquals(0, amount(Source.GREENHOUSE, "Euclid's Wheat Hoe"));
+	}
+
+	/** Neue Mutation: erst Inventar, dann Sack → nur einmal. */
+	@Test
+	void greenhouseItemMovedToSackCountsOnce() {
+		settings.greenhousePlots = new ArrayList<>(List.of("4"));
+		inPlot("4", now, 0);
+		t.onGardenInventory(Map.of(), false, null, now);
+		t.onGardenInventory(Map.of("Jerryflower", 3L), false, null, now + 500);
+		t.onGardenInventory(Map.of(), false, null, now + 1_000);
+		t.onSack(List.of(ch("Jerryflower", 3, "Some Unknown Sack")), 5_000, now + 5_000);
+		t.tick(now + 60_000);
+		assertEquals(3, amount(Source.GREENHOUSE, "Jerryflower"));
+	}
+
+	/** Die Meldung, aus der der Plot gelernt wird, zählt schon ganz als Greenhouse. */
+	@Test
+	void learningMessageAlreadyCountsAsGreenhouse() {
+		inPlot("2", now, 30_000);
+		t.onSack(List.of(ch("Ashwreath", 3, "Mutations Sack"), ch("Wild Rose", 288, "Agronomy Sack")), 28_000, now + 30_000);
+		assertEquals(List.of("2"), settings.activeGreenhousePlots());
+		assertEquals(288, amount(Source.GREENHOUSE, "WILD_ROSE"));
+		assertEquals(0, amount(Source.FARMING, "WILD_ROSE"));
+	}
+
+	/** Mehr als 3 Treffer im Plot-Menü: „Greenhouse“ steht dort allgemein in der Lore → nichts übernehmen. */
+	@Test
+	void plotMenuWithGenericGreenhouseLineIsIgnored() {
+		settings.greenhousePlots = new ArrayList<>(List.of("4"));
+		List<PlotMenuParser.Slot> slots = new ArrayList<>();
+		for (int i = 1; i <= 24; i++) slots.add(new PlotMenuParser.Slot("Plot - " + i, List.of("Build a Greenhouse here!")));
+		t.onPlotMenu("Configure Plots", slots);
+		assertEquals(List.of("4"), settings.activeGreenhousePlots());
+		assertFalse(t.takeSettingsDirty());
+	}
+
+	/** Eingabefelder in /gp gh schreiben per Index in die Liste: sie muss nach dem Lernen 3 Plätze behalten. */
+	@Test
+	void learningKeepsThreeEditablePlots() {
+		settings.greenhousePlotCount = 3;
+		settings.greenhousePlots = new ArrayList<>(List.of("4", "", ""));
+		assertTrue(settings.learnGreenhousePlot("2"));
+		assertEquals(3, settings.greenhousePlotCount);
+		assertEquals(3, settings.greenhousePlots.size());
+		assertEquals(List.of("4", "2"), settings.activeGreenhousePlots());
+	}
+
+
+	/** Schätzung aus dem Werkzeug-Zähler steht im Greenhouse-Plot bei Greenhouse, nicht bei Farming. */
+	@Test
+	void estimateInGreenhouseIsGreenhouse() {
+		prices.put("POTATO_ITEM", 3);
+		settings.greenhousePlots = new ArrayList<>(List.of("4"));
+		inPlot("4", now, 0);
+		t.onSack(List.of(ch("Potato", 1, "Agronomy Sack")), now);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now + 100);
+		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_001_000, false, false, now + 1_000);
+		assertEquals(0, t.pendingFarming(), 1e-9);
+		assertEquals(3_000, t.pending(Source.GREENHOUSE), 1e-9);
+		List<String> lines = PanelLines.build(t, false);
+		assertTrue(lines.stream().anyMatch(l -> l.contains("Greenhouse") && l.contains("3k")));
+		assertTrue(lines.stream().noneMatch(l -> l.contains("Farming")));
+	}
 }

@@ -31,13 +31,15 @@ public final class PanelLines {
 		List<String> out = new ArrayList<>();
 		out.add("§e§lGarden Profit Tracker" + (simulating ? " §7(sim)" : ""));
 		if (src != null) src.add(null);
-		double pending = simulating ? 0 : t.pendingFarming(); // vorläufig, bis die Sack-Meldung kommt
+		double pendingAll = 0; // vorläufig, bis die Sack-Meldung kommt
 		for (Source s : Source.values()) {
 			// eine Zeile je Quelle: Einnahmen minus Ausgaben (Farming+Bountiful, Pests+Sprays, Visitors+Items,
 			// Composter+Input+Fuel; Nutzerwunsch 20.12.), grün ab 0, rot darunter; Aufteilung im Hover
 			if (s.head() != s) continue;
-			double inc = s == Source.FARMING ? pending : 0, cost = 0;
-			boolean any = s == Source.FARMING && pending > 0;
+			double pending = simulating ? 0 : t.pending(s);
+			pendingAll += pending;
+			double inc = pending, cost = 0;
+			boolean any = pending > 0;
 			for (Source m : Source.values()) {
 				if (m.head() != s || !st.on(m)) continue;
 				double val = rows.value(m, v);
@@ -59,13 +61,13 @@ public final class PanelLines {
 			if (src != null) src.add(s);
 		}
 		if (t.noCultivating() && st.on(Source.BOUNTIFUL)) out.add("§cNo Cultivating – Bountiful not counted");
-		double profit = session.profit(v, st::on) + pending;
+		double profit = session.profit(v, st::on) + pendingAll;
 		double perHour = session.activeMs < 60_000 ? Double.NaN : profit / (session.activeMs / 3_600_000.0);
 		// gleich gerundet wie die Quellenzeilen (Nutzerwunsch 20.12.)
 		// Per Hour vor Session (Nutzerwunsch 20.12.)
 		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.shortNumber(perHour)));
 		out.add("§eSession Profit: §6" + Fmt.shortNumber(profit));
-		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.shortNumber(total.profit(v, st::on) + pending));
+		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.shortNumber(total.profit(v, st::on) + pendingAll));
 		return out;
 	}
 
@@ -100,8 +102,8 @@ public final class PanelLines {
 		costs.sort(big);
 		List<String> out = new ArrayList<>();
 		out.add((s.cost ? "§c" : "§a") + s.label + " §8(" + (l == t.sessions().total() ? "total" : "session") + ")");
-		if (s == Source.FARMING && !simulating && t.pendingFarming() > 0)
-			out.add("§7Pending (sack update): §6" + Fmt.shortNumber(t.pendingFarming()));
+		if (!simulating && t.pending(s) > 0)
+			out.add("§7Pending (sack update): §6" + Fmt.shortNumber(t.pending(s)));
 		boolean split = !costs.isEmpty() && !s.cost;
 		if (split) {
 			double sum = 0;
