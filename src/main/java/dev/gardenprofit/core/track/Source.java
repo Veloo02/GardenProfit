@@ -7,6 +7,7 @@ public enum Source {
 	PESTS("Pests", false),
 	VISITORS("Visitors", false),
 	CONTESTS("Contests", false),
+	FINNEGAN("Finnegan", false),
 	GREENHOUSE("Greenhouse", false),
 	COMPOSTER("Composter", false),
 	SPRAYS("Sprays used", true),

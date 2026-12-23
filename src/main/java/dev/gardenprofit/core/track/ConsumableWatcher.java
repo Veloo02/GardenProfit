@@ -46,6 +46,7 @@ public final class ConsumableWatcher {
 		l.add(new Tracked("PEST_REPELLENT", "Pest Repellent", ""));
 		l.add(new Tracked("PEST_REPELLENT_MAX", "Pest Repellent MAX", ""));
 		l.add(new Tracked("ROSEWATER_FLASK", "Rosewater Flask", ""));
+		l.add(new Tracked("FINNS_FOCACCIA", "Finn's Focaccia", ""));
 		return l;
 	}
 

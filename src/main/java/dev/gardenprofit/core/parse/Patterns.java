@@ -57,12 +57,16 @@ public final class Patterns {
 		// Composter (G17) und Crafting (Box of Seeds aus Sack-Seeds): Abgänge zählen dort als Verbrauch
 		DEFAULTS.put("composterMenu", "Composter.*");
 		DEFAULTS.put("craftMenu", "Craft Item|Crafting.*|.*Recipe.*");
+		// Menü von Feast Chef Ted: Belohnungen der Feast-Milestones; „Grand Feast“ heißt es nur unter Finnegan
+		DEFAULTS.put("feastMenu", "(?:Harvest|(?<grand>Grand)) Feast");
 		// Dump 20.12.: „You Supercrafted Box of Seeds x25!“ (Zutaten kommen aus dem Sack) und
 		// „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“
 		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?) x(?<n>[\\d,]+)!");
 		// Compost aus dem Composter abgeholt (Nutzer 20.12.): zählt als Profit, Compost von Pests nicht
 		// Dump 0.2.34: „CHARM! You charmed the Slug and received 2 Keeled Slug Shards!“ (Shards gehen in die Hunting Box)
 		DEFAULTS.put("charmShard", "CHARM! You charmed the (?<mob>.+?) and received (?<n>[\\d,]+) (?<item>.+? Shard)s?!");
+		// Finnegan (Grand Feast): jede gespendete Seasoning gibt 1 Kernel, Wortlaut aus SkyHanni (NPC-Zeile in der Garden)
+		DEFAULTS.put("kernelGain", "\\[NPC\\] .+: Thanks for the donation! I've added (?<n>an?|[\\d,]+) Kernels? to your purse.*");
 		DEFAULTS.put("compostPickup", "Picked up (?<n>[\\d,]+)x? Compost!?");
 		DEFAULTS.put("composterAdded", "Added (?<n>[\\d,]+) (?<what>organic matter|fuel) to the composter!");
 		// G13 Buff

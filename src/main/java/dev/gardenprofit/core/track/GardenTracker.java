@@ -42,6 +42,8 @@ public final class GardenTracker {
 	private final VisitorTracker visitors = new VisitorTracker();
 	private final CropFever fever = new CropFever();
 	private final ContestClaimParser contests = new ContestClaimParser();
+	/** Mayor-Items (Grand Feast, Fine Flour) in eigener Zeile, wenn Finnegan im Amt ist. */
+	private final Finnegan finnegan = new Finnegan();
 	/** Item-Zugänge über Sacks + Inventar (DATENMODELL §6a). */
 	private final ItemFlow flow = new ItemFlow(this::itemBooking);
 	private long lastInGardenAt = Long.MIN_VALUE / 4;
@@ -172,15 +174,20 @@ public final class GardenTracker {
 		return all == 0 ? inGreenhouse : gh * 2 >= all;
 	}
 
-	/** Farming/Pests aus einem Greenhouse-Plot zählen als Greenhouse (Nutzerwunsch 20.12.). */
-	private Source route(Source s) {
+	public Finnegan finnegan() {
+		return finnegan;
+	}
+
+	/** Finnegans Items in seine Zeile, sonst Farming/Pests aus einem Greenhouse-Plot als Greenhouse (Nutzerwunsch 20.12.). */
+	private Source route(Source s, String item) {
+		if (!s.cost && s != Source.CONTESTS && finnegan.owns(item)) return Source.FINNEGAN;
 		if (s != Source.FARMING && s != Source.BOUNTIFUL && s != Source.PESTS) return s;
 		boolean gh = routeWindowMs < 0 ? inGreenhouse : mostlyGreenhouse(routeWindowMs);
 		return gh ? Source.GREENHOUSE : s;
 	}
 
 	private void income(Source s, String item, long amount) {
-		add(route(s), item, amount);
+		add(route(s, item), item, amount);
 	}
 
 	/** Einnahme auf genau diese Quelle buchen (ohne Greenhouse-Zuordnung nach dem aktuellen Plot). */
@@ -205,7 +212,7 @@ public final class GardenTracker {
 	}
 
 	private void itemBooking(Source s, String item, long amount) {
-		s = route(s);
+		s = route(s, item);
 		if (s.cost) {
 			// Composter: Input zum Verkaufswert (war vorher Profit), Fuel zum Kaufpreis
 			cost(s, item, amount, s == Source.COMPOSTER_INPUT ? valuer.income(item) : Double.NaN);
@@ -223,7 +230,7 @@ public final class GardenTracker {
 	}
 
 	private void coins(Source s, long coins) {
-		s = route(s);
+		s = route(s, null);
 		if (!tracking() || !settings.on(s) || coins <= 0) return;
 		sessions.session().addCoins(s, coins);
 		Ledger t = sessions.totalOrNull();
@@ -282,6 +289,16 @@ public final class GardenTracker {
 			activity(now);
 			return;
 		}
+		// Grand Feast: Seasoning gespendet → 1 Kernel. Kernels gibt es nur unter Finnegan
+		Matcher kernel = Patterns.get("kernelGain").matcher(clean);
+		if (kernel.matches()) {
+			finnegan.evidence(now);
+			long n = Character.isDigit(kernel.group("n").charAt(0)) ? Patterns.number(kernel.group("n")) : 1;
+			add(Source.FINNEGAN, Valuer.KERNEL, n);
+			count(Source.FINNEGAN, n);
+			activity(now);
+			return;
+		}
 		Matcher pick = Patterns.get("compostPickup").matcher(clean);
 		if (pick.matches()) {
 			long n = Long.parseLong(pick.group("n").replace(",", ""));
@@ -326,6 +343,8 @@ public final class GardenTracker {
 		Optional<RareCropParser.RareCrop> rc = RareCropParser.parse(clean);
 		if (rc.isPresent()) {
 			// gespendet: kommt nie an, Wert 0 – nur zur Anzeige direkt buchen
+			// (Seasoning steht im Grand Feast schon als Kernel im Kassenbuch)
+			if (rc.get().donated() && finnegan.grandFeast() && rc.get().item().equalsIgnoreCase("Seasoning")) return;
 			if (rc.get().donated()) income(Source.FARMING, rc.get().item() + DONATED_SUFFIX, 1);
 			else {
 				income(Source.FARMING, rc.get().item(), 1);
@@ -481,6 +500,7 @@ public final class GardenTracker {
 
 	/** Eigenes Inventar nach Anzeigenamen (für Sack-Items, die ins Inventar gehen). */
 	public void onGardenInventory(Map<String, Long> byName, boolean menuOpen, String menuTitle, long now) {
+		if (menuOpen && ItemFlow.grandFeast(menuTitle)) finnegan.evidence(now);
 		flow.onInventory(byName, menuOpen, menuTitle, now);
 	}
 
@@ -507,6 +527,7 @@ public final class GardenTracker {
 		book(consumables.resolve(now));
 		flow.tick(now);
 		flushCrops(now);
+		finnegan.tick(now);
 		contests.flush(now).ifPresent(c -> bookContest(c, now));
 		long add = clock.tick(now, inGarden && tracking());
 		return sessions.tick(now, inGarden, settings.newSessionMinutes * 60_000L, add);
@@ -525,6 +546,7 @@ public final class GardenTracker {
 	/** Simulation Start/Ende: offene Erwartungen und wartende Zugänge verwerfen (gehören zur anderen Session). */
 	public void clearPending() {
 		flow.clearPending();
+		finnegan.clearEvidence();
 	}
 
 	/** Nur für Simulation/Tests: Garden-Status direkt setzen. */

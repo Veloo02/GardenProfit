@@ -23,6 +23,9 @@ public final class Valuer {
 	public static final String MEDAL_GOLD = "MEDAL_GOLD", MEDAL_SILVER = "MEDAL_SILVER", MEDAL_BRONZE = "MEDAL_BRONZE";
 	/** Brass für Green Thumb I im SkyMart. */
 	public static final double GREEN_THUMB_BRASS = 1500;
+	/** Kernels (Grand Feast): 25 Kernels = 1 Feast I in der Grand Bakery, das Buch ist am Bazaar handelbar (NEU-REPO). */
+	public static final String KERNEL = "SKYBLOCK_KERNEL", FEAST_BOOK = "ENCHANTMENT_FEAST_1", FOCACCIA = "FINNS_FOCACCIA";
+	public static final double FEAST_BOOK_KERNELS = 25, FOCACCIA_KERNELS = 50;
 	/** Vinyls (Pest-Drops) immer zum NPC-Preis: 50k pro Stück (Nutzerwunsch 20.12.). */
 	public static final double VINYL_NPC = 50_000;
 	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
@@ -115,6 +118,7 @@ public final class Valuer {
 	public double cost(String key) {
 		if (key == null) return 1;
 		double v = PricePick.cost(source.quote(key));
+		if (Double.isNaN(v) && FOCACCIA.equals(key)) v = FOCACCIA_KERNELS * kernel(); // gibt es sonst nur für Kernels
 		return Double.isNaN(v) ? 0 : v;
 	}
 
@@ -122,6 +126,7 @@ public final class Valuer {
 		if (key == null) return "Coins";
 		return switch (key) {
 			case BRASS -> "Brass";
+			case KERNEL -> "Kernel";
 			case MEDAL_GOLD -> "Gold medal";
 			case MEDAL_SILVER -> "Silver medal";
 			case MEDAL_BRONZE -> "Bronze medal";
@@ -162,6 +167,9 @@ public final class Valuer {
 		switch (key) {
 			case BRASS -> {
 				return brass();
+			}
+			case KERNEL -> {
+				return kernel();
 			}
 			case MEDAL_GOLD, MEDAL_SILVER, MEDAL_BRONZE -> {
 				if (!countMedals) return 0;
@@ -210,12 +218,19 @@ public final class Valuer {
 		return switch (brassMode) {
 			case OFF -> 0;
 			case CUSTOM -> Math.max(0, brassCustom);
-			case AUTO -> {
-				Quote gq = source.quote(GREEN_THUMB);
-				double gt = afterTax(gq, PricePick.income(gq, mode == PriceMode.NPC ? PriceMode.SELL_OFFER : mode));
-				yield Double.isNaN(gt) ? Double.NaN : gt / GREEN_THUMB_BRASS;
-			}
+			case AUTO -> bookValue(GREEN_THUMB) / GREEN_THUMB_BRASS;
 		};
+	}
+
+	/** Wert pro Kernel (NaN ohne Preis für Feast I). */
+	public double kernel() {
+		return bookValue(FEAST_BOOK) / FEAST_BOOK_KERNELS;
+	}
+
+	/** Erlös eines Buchs am Bazaar nach Steuer; Bücher haben keinen NPC-Preis → dann Sell Offer. */
+	private double bookValue(String id) {
+		Quote q = source.quote(id);
+		return afterTax(q, PricePick.income(q, mode == PriceMode.NPC ? PriceMode.SELL_OFFER : mode));
 	}
 
 	/** Gold-Gegenwert einer Medaille (Nutzer 20.12.: 2 Bronze = 1 Silber, 4 Silber = 1 Gold). */

@@ -7,6 +7,7 @@ import dev.gardenprofit.core.parse.Patterns;
 import dev.gardenprofit.core.price.Valuer;
 import dev.gardenprofit.core.track.GardenTracker;
 import dev.gardenprofit.core.track.SessionManager;
+import dev.gardenprofit.mc.ElectionService;
 import dev.gardenprofit.mc.PriceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,7 @@ public final class GardenProfit {
 	public static final String MOD_ID = "gardenprofit";
 	public static final Logger LOG = LoggerFactory.getLogger("GardenProfit");
 	public static final PriceService PRICES = new PriceService();
+	public static final ElectionService ELECTION = new ElectionService();
 
 	private static Config config;
 	private static GardenTracker tracker;

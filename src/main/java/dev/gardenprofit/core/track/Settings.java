@@ -21,7 +21,7 @@ public class Settings {
 	/** E5 */
 	public BrassMode brassMode = BrassMode.AUTO;
 	public double brassCustom = 0;
-	/** Stand der Einstellungen (Migrationen). 1: Brass zählt wieder als Green Thumb (0.2.9). */
+	/** Stand der Einstellungen (Migrationen). 1: Brass zählt wieder als Green Thumb (0.2.9), 2: Finn's Focaccia (0.2.42). */
 	public int settingsVersion = 0;
 	/** E6 */
 	public boolean countMedals = false;
@@ -102,6 +102,14 @@ public class Settings {
 		}
 		if (sources == null) sources = new EnumMap<>(Source.class);
 		if (consumables == null) consumables = ConsumableWatcher.defaults();
+		if (settingsVersion < 2) {
+			// 0.2.42: Finn's Focaccia (Finnegan) auch in vorhandenen Configs beobachten
+			if (consumables.stream().noneMatch(t -> t != null && "FINNS_FOCACCIA".equals(t.id))) {
+				consumables = new ArrayList<>(consumables);
+				consumables.add(new ConsumableWatcher.Tracked("FINNS_FOCACCIA", "Finn's Focaccia", ""));
+			}
+			settingsVersion = 2;
+		}
 		if (greenhousePlots == null) greenhousePlots = new ArrayList<>();
 		greenhousePlotCount = Math.max(1, Math.min(3, greenhousePlotCount));
 		consumables = new ArrayList<>(consumables);

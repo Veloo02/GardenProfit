@@ -105,6 +105,7 @@ public final class PriceService implements PriceSource {
 
 	private void loop() {
 		try {
+			GardenProfit.ELECTION.refreshIfDue(this::get);
 			refreshNow();
 		} finally {
 			if (scheduler != null) scheduler.schedule(this::loop, fast ? 15 : 300, TimeUnit.SECONDS);
@@ -288,7 +289,8 @@ public final class PriceService implements PriceSource {
 			Map.entry("Mutant Nether Wart", 1_200_000.0), Map.entry("PLANT_MATTER", 1_600.0), Map.entry("Cropie", 26_000.0),
 			Map.entry("Enchanted Melon Slice", 330.0), Map.entry("ENCHANTMENT_GREEN_THUMB_1", 4_200_000.0),
 			Map.entry("Jacob's Ticket", 9_000.0), Map.entry("Flowering Bouquet", 30_000.0), Map.entry("Enchanted Hay Bale", 190_000.0),
-			Map.entry("ENCHANTMENT_TURBO_CACTI_1", 18_000.0), Map.entry("Overclocker 3000", 350_000.0), Map.entry("JACOBS_TICKET", 9_000.0), Map.entry("POTION_STINKY_CHEESE;1", 745_000.0), Map.entry("Beady Eyes", 40_000.0));
+			Map.entry("ENCHANTMENT_TURBO_CACTI_1", 18_000.0), Map.entry("Overclocker 3000", 350_000.0), Map.entry("JACOBS_TICKET", 9_000.0), Map.entry("POTION_STINKY_CHEESE;1", 745_000.0), Map.entry("Beady Eyes", 40_000.0),
+			Map.entry("ENCHANTMENT_FEAST_1", 500_000.0), Map.entry("Cane Knot", 60_000.0));
 	public static volatile boolean demo;
 
 	@Override

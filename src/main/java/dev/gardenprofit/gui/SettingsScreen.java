@@ -19,7 +19,7 @@ public class SettingsScreen extends Screen {
 	private static final int[] AFK = {30, 60, 120, 300};
 	private static final int[] NEW_SESSION = {0, 15, 30, 60, 120};
 	private static final Source[] SOURCES = {Source.FARMING, Source.BOUNTIFUL, Source.PESTS, Source.VISITORS, Source.CONTESTS,
-			Source.GREENHOUSE, Source.COMPOSTER};
+			Source.FINNEGAN, Source.GREENHOUSE, Source.COMPOSTER};
 
 	private int confirmTotal;
 	private EditBox brassBox;

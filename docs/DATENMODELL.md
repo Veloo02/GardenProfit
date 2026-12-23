@@ -89,7 +89,7 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 | Im eigenen Inventar verschieben, Rüstung wechseln | Zählt nie: verglichen wird alles am Spieler (Inventar, Rüstung, Offhand, 2×2-Feld, Stapel am Mauszeiger; seit 0.2.41). |
 | Weggeworfen und wieder aufgehoben | Abgang wird 40 s gemerkt, der gleiche Zugang danach verschluckt (seit 0.2.41). |
 | Im Sack-Menü Inventar einlagern | Abgang wird gemerkt (40 s) und von der nächsten „+“-Zeile abgezogen. |
-| Item im Menü bekommen (Bazaar, AH, Handel, Crafting) | Nie zählen. |
+| Item im Menü bekommen (Bazaar, AH, Handel, Crafting) | Nie zählen. Ausnahme seit 0.2.42: Feast Chef Teds Menü („Harvest Feast“/„Grand Feast“), auch noch 1 s nach dem Schließen; Crops und Carnival Tickets nicht. |
 | Visitor-/Contest-Belohnung landet im Sack | Schon über das Angebot/den Chat-Block gebucht → passende Zugänge werden 45 s lang verschluckt. |
 | Rare Crop / Crop Fever / Pest-Drop | Seit 0.2.5 sofort aus dem Chat gebucht (kein Warten); der spätere Sack-/Inventar-Zugang desselben Items wird 45 s lang verschluckt. Gespendete Rare Crops: Wert 0. |
 | Farming bis zur Sack-Meldung | Panel zeigt eine Schätzung aus dem Werkzeug-Zähler (nur Anzeige, nicht gespeichert). Kommt die Meldung, verschwindet die Schätzung und die echten Zahlen stehen im Kassenbuch. |

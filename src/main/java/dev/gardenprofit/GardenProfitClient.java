@@ -2,6 +2,7 @@ package dev.gardenprofit;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.gardenprofit.command.GardenProfitCommand;
+import dev.gardenprofit.core.track.GardenTracker;
 import dev.gardenprofit.gui.SettingsScreen;
 import dev.gardenprofit.hud.InventoryPanel;
 import dev.gardenprofit.hud.ProfitPanel;
@@ -80,6 +81,12 @@ public class GardenProfitClient implements ClientModInitializer {
 		long now = GardenProfit.now();
 		guard("Simulation", Simulation::tick);
 		if (!Simulation.active()) guard("Reader", () -> GameReader.tick(mc));
+		guard("Finnegan", () -> {
+			GardenTracker t = GardenProfit.tracker();
+			t.finnegan().update(GardenProfit.ELECTION.current());
+			String notice = t.inGarden() && !Simulation.active() ? t.finnegan().notice() : null;
+			if (notice != null) Messages.info(notice);
+		});
 		guard("Tracker", () -> {
 			if (GardenProfit.tracker().tick(now)) Messages.info("New session started (you were away from the Garden).");
 		});

@@ -90,6 +90,8 @@ public final class Simulation {
 			case 100 -> chat("RARE DROP! Mutant Nether Wart x9 (+134)");
 			case 140 -> chat("SPRAYONATOR! You sprayed Plot - 7 with 3 Plant Matter!");
 			case 180 -> chat("RARE CROP! Cropie (+97)");
+			case 200 -> chat("[NPC] Feast Chef Ted: Thanks for the donation! I've added a Kernel to your purse.");
+			case 210 -> chat("RARE CROP! Cane Knot (+137.6)");
 			case 220 -> chat("WOAH! You caught a case of the CROP FEVER for 60 seconds!");
 			case 240 -> chat("RARE DROP! You dropped 48x Enchanted Melon Slice!");
 			case 260 -> chat("GONE! Your CROP FEVER has been cured!");

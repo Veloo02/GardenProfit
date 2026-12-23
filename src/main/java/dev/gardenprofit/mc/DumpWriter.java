@@ -83,6 +83,12 @@ public final class DumpWriter {
 				.append(" lastSack=").append(t.lastSackAt() < 0 ? "never" : (GardenProfit.now() - t.lastSackAt()) / 1000 + " s ago")
 				.append(" prices=").append(GardenProfit.PRICES.known()).append(" ").append(GardenProfit.PRICES.lastError()).append('\n');
 
+		var f = t.finnegan();
+		b.append("\n== Finnegan ==\nelection=").append(f.election()).append("  loaded: ").append(ago(GardenProfit.ELECTION.lastOkMillis()))
+				.append("  error: '").append(GardenProfit.ELECTION.lastError()).append("'\nperks=").append(f.perks()).append(" grandFeast=").append(f.grandFeast())
+				.append(" bloomingBusiness=").append(f.bloomingBusiness()).append(String.format(Locale.ROOT, " kernel=%.1f", t.valuer().kernel()))
+				.append(" (Feast I ").append(GardenProfit.PRICES.quote(Valuer.FEAST_BOOK)).append(")\n");
+
 		b.append("\n== Prices ==\n");
 		appendPrices(b);
 

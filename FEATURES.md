@@ -22,6 +22,7 @@ Prio: **M** = Muss (Meilenstein 1), **S** = Soll (Meilenstein 2), **K** = Kann (
 | T11 | **Aktive Zeit** mit AFK-Pause (Standard 60 s) | M | JUnit mit simulierter Uhr: 10 min aktiv + 5 min AFK = 10 min |
 | T12 | **Session / Pro Stunde / Gesamt** | M | Session-Reset per Knopf; neue Session nach 30 min außerhalb der Garden; Gesamt bleibt |
 | T13 | **HUD-Panel** wie `docs/HUD.md` | M | sieht aus wie `docs/mockup-hud.png`; leere Zeilen versteckt |
+| T15 | **Finnegan** (Nutzerwunsch, seit 0.2.42) | – | Finnegan Mayor/Minister → seine Items in eigener Zeile, sonst zählt alles wie vorher |
 | T14 | **Speichern** (total/session atomar, alle 60 s + beim Beenden) | M | Spiel beenden, neu starten → Werte da |
 
 ## Einstellungen (eine Seite, mehr nicht)

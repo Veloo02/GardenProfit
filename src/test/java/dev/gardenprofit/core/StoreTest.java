@@ -41,6 +41,6 @@ class StoreTest {
 		assertFalse(back.on(Source.VISITORS));
 		assertFalse(back.on(Source.VISITOR_ITEMS));
 		assertTrue(back.on(Source.PESTS));
-		assertEquals(5, back.consumables.size());
+		assertEquals(6, back.consumables.size()); // seit 0.2.42 mit Finn's Focaccia
 	}
 }

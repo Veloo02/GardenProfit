@@ -18,6 +18,7 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 | K1 | **Sprays** (Kosten) | Chat `SPRAYONATOR! You sprayed …` (G4) | Preis des Köders × Anzahl | Muss |
 | K2 | **Consumables** (Kosten): Tränke, Repellent, Rosewater Flask … | Item verschwindet aus dem eigenen Inventar ohne offenes Menü (G21) + `BUFF!`-Zeile (G13) | gemerkter Kaufpreis, sonst Marktpreis | Muss |
 | K3 | **Visitor-Kosten** | siehe Q5 (verlangte Items) | Bazaar Buy-Preis ❓ | Muss |
+| Q9 | **Finnegan** | Election-API + `RARE CROP! Cane Knot …`, Kernel-Zeile, Menü „Grand Feast“ (G25–G27) | Bazaar, Kernel = Feast I ÷ 25 | seit 0.2.42 |
 | K4 | **Composter-Input** | siehe Q8 | Bazaar | Kann |
 
 „Prio“: Muss = erster Build, Soll = zweiter Schritt, Kann = am Ende.
@@ -118,6 +119,20 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 - Biofuel (Visitor-Belohnung) fest 2.500 (NPC), BIN zeigte 220k.
 - **Abholen (0.2.27):** Chat „Picked up X Compost!“ → sofort Einnahme Composter (Compost-Preis), späterer Sack-Zugang wird verschluckt. Compost als Pest-Drop bleibt beim Spray-Filter 0.
 - **Fuel-Vergleich (0.2.26):** Hover über Composter-Zeilen: Coins je 1.000 Fuel zum Instant-Buy-Preis. Fuel je Item: Oil Barrel 10.000, Volta 10.000, Sunflower Oil 20.000, Biofuel 3.000 (SkyHanni-REPO `constants/Garden.json`; Oil Barrel im Dump bestätigt: 21 → 210.000).
+
+## Q9 Finnegan (seit 0.2.42, Nutzerwunsch 23.12.)
+Stand der Perks: NEU-REPO und SkyHanni vom 22.12.2026. Nur solange Finnegan Mayor ist (alle seine Perks) oder Minister (ein Perk).
+| Perk | Was er bringt | Im Tracker |
+|---|---|---|
+| Grand Feast | Harvest Feast das ganze Jahr. Je Crop ein seltener Drop: Cornucopia, Carrot Zest, Deepfries, Aggourdian, Cane Knot, Melon Juice, Cactus Flower, Designer Coffee Beans, Feastfungus, Botroot, Salted Sunflower Seeds, Crystalized Moonlight, Floral Gelatin (alle im Garden Sack) | Zeile Finnegan |
+| | Seasoning (kein Item, wird automatisch gespendet) → 1 Kernel | Zeile Finnegan, Kernel = Feast I ÷ 25 (Grand Bakery: 25 Kernels, Buch am Bazaar handelbar) |
+| | Feast-Milestones bei Feast Chef Ted: Feast Flask, Carnival Tickets (unverkäuflich), Kernels ❓ | Neues aus Teds Menü in der Garden; Kernels aus Milestones fehlen noch (Chatzeile unbekannt) |
+| | Finn's Focaccia (50 Kernels) | Consumables |
+| Blooming Business | Jeder Visitor gibt Fine Flour, +10 % Brass, mehr seltene Visitors | Fine Flour → Finnegan, Brass und Rest bleiben bei Visitors |
+| GOATed | 10 % mehr Plätze je Contest-Medaille | steckt in Contests |
+| Pest Eradicator | Pests kommen 20 % schneller | steckt in Pests |
+
+Ohne Finnegan laufen dieselben Drops im normalen Harvest Feast unter Farming, Fine Flour unter Visitors. Einkäufe in der Grand Bakery zählen nie (die Kernels sind schon gebucht).
 
 ## K1 Sprays
 - `SPRAYONATOR! You sprayed Plot - 7 with 3 Plant Matter!` (G4, ohne Zahl = 1). Köder → Item-ID: Compost `COMPOST`, Plant Matter `PLANT_MATTER`, Dung `DUNG`, Honey Jar `HONEY_JAR`, Tasty Cheese **`CHEESE_FUEL`**, Jelly `JELLY`, Moondew `MOONDEW`.

@@ -65,7 +65,8 @@ public final class ItemFlow {
 			Map.entry("clipped wings", Source.PESTS),
 			Map.entry("chirping stereo", Source.PESTS),
 			Map.entry("squeaky toy", Source.PESTS),
-			Map.entry("wriggling larva", Source.PESTS));
+			Map.entry("wriggling larva", Source.PESTS),
+			Map.entry("feast flask", Source.FARMING)); // unter Finnegan → FINNEGAN (GardenTracker.route)
 
 	private final Booker booker;
 	private final List<Pending> expected = new ArrayList<>();
@@ -84,7 +85,7 @@ public final class ItemFlow {
 	private long settleUntil;
 
 	/** Art eines Menüs: Composter und Crafting verbrauchen Items, alles andere (Bazaar, Visitor …) nicht. */
-	enum MenuKind { NONE, OTHER, CRAFT, COMPOSTER }
+	enum MenuKind { NONE, OTHER, FEAST, CRAFT, COMPOSTER }
 
 	private record MenuSpan(MenuKind kind, long from, long to) {
 	}
@@ -99,6 +100,7 @@ public final class ItemFlow {
 		if (title == null) return MenuKind.OTHER;
 		if (Patterns.get("composterMenu").matcher(title).matches()) return MenuKind.COMPOSTER;
 		if (Patterns.get("craftMenu").matcher(title).matches()) return MenuKind.CRAFT;
+		if (Patterns.get("feastMenu").matcher(title).matches()) return MenuKind.FEAST;
 		return MenuKind.OTHER;
 	}
 
@@ -305,6 +307,7 @@ public final class ItemFlow {
 				openBase = base;
 				openTitle = menuTitle;
 				openKind = kind(menuTitle);
+				if (openKind == MenuKind.FEAST) feastSource = grandFeast(menuTitle) ? Source.FINNEGAN : Source.FARMING;
 				openedAt = now;
 				sackMenu = menuTitle != null && Patterns.get("sackMenu").matcher(menuTitle).matches();
 			}
@@ -312,10 +315,13 @@ public final class ItemFlow {
 			return;
 		}
 		if (menuWasOpen) {
+			feastSettle = openKind == MenuKind.FEAST ? feastSource : null;
 			closeMenu(counts, now);
 			settleUntil = now + SETTLE_MS;
+			base = counts;
 		}
 		if (now < settleUntil) {
+			if (feastSettle != null) feastRewards(base, counts, feastSettle, now); // Belohnung kam erst nach dem Schließen an
 			base = counts;
 			return;
 		}
@@ -337,12 +343,31 @@ public final class ItemFlow {
 		base = counts;
 	}
 
+	/** Quelle für Belohnungen aus dem gerade offenen Feast-Menü und für die Sekunde nach dem Schließen (sonst null). */
+	private Source feastSource, feastSettle;
+
+	/** „Grand Feast“ (Finnegan) statt „Harvest Feast“. */
+	static boolean grandFeast(String title) {
+		if (title == null) return false;
+		var m = Patterns.get("feastMenu").matcher(title);
+		return m.matches() && m.group("grand") != null;
+	}
+
+	/** Bei Feast Chef Ted abgeholt (Feast Flask …): alles Neue außer Crops und den unverkäuflichen Carnival Tickets. */
+	private void feastRewards(Map<String, Long> from, Map<String, Long> to, Source s, long now) {
+		for (Map.Entry<String, Long> e : to.entrySet()) {
+			long d = e.getValue() - from.getOrDefault(e.getKey(), 0L);
+			if (d > 0 && !CropType.isFarmItem(e.getKey()) && !norm(e.getKey()).equals("carnival ticket")) gain(e.getKey(), d, s, now);
+		}
+	}
+
 	/** Menü zu (oder gewechselt): Inventar-Unterschied seit dem Öffnen je nach Menüart auswerten. */
 	private void closeMenu(Map<String, Long> counts, long now) {
 		menuWasOpen = false;
 		menus.addLast(new MenuSpan(openKind, openedAt, now));
 		while (menus.size() > 20 || (!menus.isEmpty() && menus.peekFirst().to() < now - 120_000)) menus.removeFirst();
-		if (openBase != null) {
+		if (openBase != null && openKind == MenuKind.FEAST) feastRewards(openBase, counts, feastSource, now);
+		else if (openBase != null) {
 			Set<String> keys = new HashSet<>(openBase.keySet());
 			keys.addAll(counts.keySet());
 			for (String k : keys) {

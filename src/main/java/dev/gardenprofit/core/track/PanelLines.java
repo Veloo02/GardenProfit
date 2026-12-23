@@ -52,6 +52,7 @@ public final class PanelLines {
 			long n = rows.count(s);
 			String extra = switch (s) {
 				case PESTS -> n > 0 ? " §8(" + n + (n == 1 ? " kill)" : " kills)") : "";
+				case FINNEGAN -> n > 0 ? " §8(" + n + (n == 1 ? " kernel)" : " kernels)") : "";
 				case VISITORS, CONSUMABLES -> n > 0 ? " §8(" + n + ")" : "";
 				default -> "";
 			};
@@ -102,6 +103,10 @@ public final class PanelLines {
 		costs.sort(big);
 		List<String> out = new ArrayList<>();
 		out.add((s.cost ? "§c" : "§a") + s.label + " §8(" + (l == t.sessions().total() ? "total" : "session") + ")");
+		if (s == Source.FINNEGAN) {
+			List<String> perks = t.finnegan().perks(); // zwei je Zeile, sonst wird der Hover zu breit und damit klein
+			for (int i = 0; i < perks.size(); i += 2) out.add("§7" + String.join(", ", perks.subList(i, Math.min(i + 2, perks.size()))));
+		}
 		if (!simulating && t.pending(s) > 0)
 			out.add("§7Pending (sack update): §6" + Fmt.shortNumber(t.pending(s)));
 		boolean split = !costs.isEmpty() && !s.cost;
