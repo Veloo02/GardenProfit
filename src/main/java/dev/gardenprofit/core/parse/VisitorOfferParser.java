@@ -1,5 +1,6 @@
 package dev.gardenprofit.core.parse;
 
+import dev.gardenprofit.core.price.ItemIds;
 import dev.gardenprofit.core.text.Numbers;
 import dev.gardenprofit.core.text.Text;
 
@@ -71,8 +72,8 @@ public final class VisitorOfferParser {
 
 	/** Bücher als Bazaar-ID, sonst Name (ohne Symbolzeichen). */
 	private static ItemAmount item(String name, long amount) {
-		String n = dev.gardenprofit.core.price.ItemIds.canonical(name);
-		return new ItemAmount(dev.gardenprofit.core.price.ItemIds.guessId(n).orElse(n), amount);
+		String n = ItemIds.canonical(name);
+		return new ItemAmount(ItemIds.guessId(n).orElse(n), amount);
 	}
 
 	static ItemAmount rewardLine(String l) {

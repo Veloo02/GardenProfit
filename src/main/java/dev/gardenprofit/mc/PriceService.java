@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.ConfigManager;
+import dev.gardenprofit.core.price.ItemIds;
 import dev.gardenprofit.core.price.PriceSource;
 import dev.gardenprofit.core.price.Quote;
 import dev.gardenprofit.core.text.Text;
@@ -267,10 +268,10 @@ public final class PriceService implements PriceSource {
 		String id = nameToId.get(normalize(key));
 		if (id != null) return id;
 		// Bücher/Gemstones/Runen: ID aus dem Namen ableiten (aus BlazeUtils ItemIds)
-		String canon = dev.gardenprofit.core.price.ItemIds.canonical(key);
+		String canon = ItemIds.canonical(key);
 		id = nameToId.get(normalize(canon));
 		if (id != null) return id;
-		var guess = dev.gardenprofit.core.price.ItemIds.guessId(canon);
+		var guess = ItemIds.guessId(canon);
 		if (guess.isPresent() && (quotes.containsKey(guess.get()) || idToName.containsKey(guess.get()))) return guess.get();
 		// Shards: Bazaar-ID „SHARD_<NAME>“, falls die Item-Liste den Namen nicht kennt (❓ per Dump prüfen)
 		if (canon.endsWith(" Shard")) {

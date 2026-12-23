@@ -1,6 +1,14 @@
 package dev.gardenprofit.core.price;
 
 import dev.gardenprofit.core.crop.CropType;
+import dev.gardenprofit.core.track.Source;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Bewertet Items in Coins – mit Sonderfällen Brass, Medaillen, Crops (Enchanted-Form ÷ 160) und wertlosen Dingen.
@@ -18,27 +26,27 @@ public final class Valuer {
 	/** Vinyls (Pest-Drops) immer zum NPC-Preis: 50k pro Stück (Nutzerwunsch 20.12.). */
 	public static final double VINYL_NPC = 50_000;
 	/** Feste Werte (Nutzerwunsch 20.12.), Schlüssel klein: Name oder ID. */
-	static final java.util.Map<String, Double> FIXED = java.util.Map.ofEntries(
-			java.util.Map.entry("quickdraw chip", 25_000.0),
-			java.util.Map.entry("quickdraw_garden_chip", 25_000.0),
-			java.util.Map.entry("tool exp capsule", 100_000.0),
-			java.util.Map.entry("tool_exp_capsule", 100_000.0),
-			java.util.Map.entry("overclocker 3000", 250_000.0),
-			java.util.Map.entry("overclocker_3000", 250_000.0),
-			java.util.Map.entry("clipped wings", 25_000.0),
-			java.util.Map.entry("clipped_wings", 25_000.0),
-			java.util.Map.entry("chirping stereo", 100_000.0),
-			java.util.Map.entry("chirping_stereo", 100_000.0),
-			java.util.Map.entry("rarefinder chip", 1_000_000.0),
-			java.util.Map.entry("rarefinder_garden_chip", 1_000_000.0),
-			java.util.Map.entry("beady eyes", 25_000.0),
-			java.util.Map.entry("beady_eyes", 25_000.0),
-			java.util.Map.entry("mantid claw", 75_000.0), // Nutzer 20.12.
-			java.util.Map.entry("squeaky toy", 50_000.0), // NPC, Nutzer 20.12.
-			java.util.Map.entry("wriggling larva", 250_000.0), // NPC, Nutzer 20.12.
-			java.util.Map.entry("locust larva", 0.0), // Nutzer 20.12.: nicht reinrechnen
-			java.util.Map.entry("biofuel", 2_500.0), // NPC, Visitor-Belohnung (Nutzer 20.12.: BIN 220k falsch)
-			java.util.Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
+	static final Map<String, Double> FIXED = Map.ofEntries(
+			Map.entry("quickdraw chip", 25_000.0),
+			Map.entry("quickdraw_garden_chip", 25_000.0),
+			Map.entry("tool exp capsule", 100_000.0),
+			Map.entry("tool_exp_capsule", 100_000.0),
+			Map.entry("overclocker 3000", 250_000.0),
+			Map.entry("overclocker_3000", 250_000.0),
+			Map.entry("clipped wings", 25_000.0),
+			Map.entry("clipped_wings", 25_000.0),
+			Map.entry("chirping stereo", 100_000.0),
+			Map.entry("chirping_stereo", 100_000.0),
+			Map.entry("rarefinder chip", 1_000_000.0),
+			Map.entry("rarefinder_garden_chip", 1_000_000.0),
+			Map.entry("beady eyes", 25_000.0),
+			Map.entry("beady_eyes", 25_000.0),
+			Map.entry("mantid claw", 75_000.0), // Nutzer 20.12.
+			Map.entry("squeaky toy", 50_000.0), // NPC, Nutzer 20.12.
+			Map.entry("wriggling larva", 250_000.0), // NPC, Nutzer 20.12.
+			Map.entry("locust larva", 0.0), // Nutzer 20.12.: nicht reinrechnen
+			Map.entry("biofuel", 2_500.0), // NPC, Visitor-Belohnung (Nutzer 20.12.: BIN 220k falsch)
+			Map.entry("slug", 250_000.0)); // Slug-Pet droppt nur noch Common
 
 
 	private final PriceSource source;
@@ -51,7 +59,7 @@ public final class Valuer {
 	/** Bazaar-Steuer beim Verkauf in Prozent („Sell Sacks Now“: You earn = Summe − 1,00 %, Nutzer 20.12.). */
 	public double bazaarTaxPercent = 1.0;
 	/** Köder für den Sprayonator, droppen auch von Pests. */
-	public static final java.util.Set<String> SPRAY_ITEMS = java.util.Set.of(
+	public static final Set<String> SPRAY_ITEMS = Set.of(
 			"compost", "honey jar", "dung", "plant matter", "tasty cheese", "jelly",
 			"COMPOST", "HONEY_JAR", "DUNG", "PLANT_MATTER", "CHEESE_FUEL", "JELLY");
 
@@ -60,8 +68,8 @@ public final class Valuer {
 	}
 
 	/** Wert je Quelle: Spray-Filter gilt nur für Pest-Drops (Compost aus dem Composter zählt, Nutzer 20.12.). */
-	public double income(dev.gardenprofit.core.track.Source s, String key) {
-		if (s != dev.gardenprofit.core.track.Source.PESTS && key != null && ignoreSprayItems && isSprayItem(key)) {
+	public double income(Source s, String key) {
+		if (s != Source.PESTS && key != null && ignoreSprayItems && isSprayItem(key)) {
 			boolean was = ignoreSprayItems;
 			ignoreSprayItems = false;
 			try {
@@ -74,7 +82,7 @@ public final class Valuer {
 	}
 
 	static boolean isSprayItem(String key) {
-		return SPRAY_ITEMS.contains(key) || SPRAY_ITEMS.contains(key.toLowerCase(java.util.Locale.ROOT));
+		return SPRAY_ITEMS.contains(key) || SPRAY_ITEMS.contains(key.toLowerCase(Locale.ROOT));
 	}
 
 	/** Wert eines Stücks als Einnahme (0 wenn unbekannt). */
@@ -85,7 +93,7 @@ public final class Valuer {
 
 	/** Wert eines Stücks als Kosten (0 wenn unbekannt). */
 	/** Composter-Fuel je Item (SkyHanni-REPO constants/Garden.json „fuel“, Dump 20.12.: 21 Oil Barrel = 210,000 Fuel). */
-	public static final java.util.Map<String, Integer> COMPOSTER_FUEL = java.util.Map.of(
+	public static final Map<String, Integer> COMPOSTER_FUEL = Map.of(
 			"Oil Barrel", 10_000, "Volta", 10_000, "Sunflower Oil", 20_000, "Biofuel", 3_000);
 
 	/** Ein Fuel-Item mit Kaufpreis (Instant Buy) und Coins je 1.000 Fuel (NaN = kein Bazaar-Preis). */
@@ -93,14 +101,14 @@ public final class Valuer {
 	}
 
 	/** Fuel-Items, günstigstes zuerst (Nutzerwunsch 20.12.: kaufen, nicht craften). */
-	public java.util.List<FuelPrice> fuelRanking() {
-		java.util.List<FuelPrice> out = new java.util.ArrayList<>();
+	public List<FuelPrice> fuelRanking() {
+		List<FuelPrice> out = new ArrayList<>();
 		COMPOSTER_FUEL.forEach((item, fuel) -> {
 			double p = PricePick.cost(source.quote(item));
 			boolean ok = !Double.isNaN(p) && p > 0;
 			out.add(new FuelPrice(item, fuel, ok ? p : Double.NaN, ok ? p * 1_000 / fuel : Double.NaN));
 		});
-		out.sort(java.util.Comparator.comparingDouble(f -> Double.isNaN(f.per1k()) ? Double.MAX_VALUE : f.per1k()));
+		out.sort(Comparator.comparingDouble(f -> Double.isNaN(f.per1k()) ? Double.MAX_VALUE : f.per1k()));
 		return out;
 	}
 
@@ -131,7 +139,7 @@ public final class Valuer {
 		int last = p.length - 1;
 		boolean level = last > 0 && p[last].matches("\\d+");
 		for (int i = 0; i < (level ? last : p.length); i++) {
-			String w = p[i].toLowerCase(java.util.Locale.ROOT);
+			String w = p[i].toLowerCase(Locale.ROOT);
 			if (w.isEmpty()) continue;
 			if (sb.length() > 0) sb.append(sb.toString().endsWith("Turbo") ? "-" : " ");
 			sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
@@ -168,7 +176,7 @@ public final class Valuer {
 		}
 		if (ignoreSprayItems && isSprayItem(key)) return 0;
 		if (isVinyl(key)) return VINYL_NPC;
-		Double fixed = FIXED.get(key.toLowerCase(java.util.Locale.ROOT));
+		Double fixed = FIXED.get(key.toLowerCase(Locale.ROOT));
 		if (fixed != null) return fixed;
 		Quote q = source.quote(key);
 		double v = afterTax(q, PricePick.income(q, mode));
@@ -194,7 +202,7 @@ public final class Valuer {
 
 	/** Vinyl per Name („Cicada Symphony Vinyl“) oder ID (enthält VINYL). */
 	static boolean isVinyl(String key) {
-		return key.toUpperCase(java.util.Locale.ROOT).contains("VINYL");
+		return key.toUpperCase(Locale.ROOT).contains("VINYL");
 	}
 
 	/** Wert pro Brass. */

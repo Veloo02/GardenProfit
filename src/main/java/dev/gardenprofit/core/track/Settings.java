@@ -39,17 +39,43 @@ public class Settings {
 	public boolean onlyInGarden = true;
 	/** Greenhouse: Anzahl Plots (1–3) und ihre Namen wie in der Sidebar „Plot - 4“ (/gp greenhouse, Nutzerwunsch 20.12.) */
 	public int greenhousePlotCount = 1;
-	public List<String> greenhousePlots = new java.util.ArrayList<>();
+	public List<String> greenhousePlots = new ArrayList<>();
 
 	/** Ist dieser Sidebar-Plot ein Greenhouse-Plot? */
 	public boolean greenhousePlot(String plot) {
-		if (plot == null || greenhousePlots == null) return false;
+		if (plot == null) return false;
 		String p = plot.strip();
-		for (int i = 0; i < Math.min(greenhousePlotCount, greenhousePlots.size()); i++) {
-			String g = greenhousePlots.get(i);
-			if (g != null && !g.isBlank() && g.strip().equalsIgnoreCase(p)) return true;
-		}
-		return false;
+		return activeGreenhousePlots().stream().anyMatch(g -> g.equalsIgnoreCase(p));
+	}
+
+	/** Plot automatisch als Greenhouse merken (freier Platz, höchstens 3). @return geändert */
+	public boolean learnGreenhousePlot(String plot) {
+		if (plot == null || plot.isBlank() || greenhousePlot(plot)) return false;
+		List<String> l = activeGreenhousePlots();
+		if (l.size() >= 3) return false;
+		l.add(plot.strip());
+		setGreenhousePlots(l);
+		return true;
+	}
+
+	/** Eingetragene Plots (nur die ersten {@link #greenhousePlotCount}, ohne leere). */
+	public List<String> activeGreenhousePlots() {
+		List<String> out = new ArrayList<>();
+		if (greenhousePlots != null)
+			for (int i = 0; i < Math.min(greenhousePlotCount, greenhousePlots.size()); i++) {
+				String g = greenhousePlots.get(i);
+				if (g != null && !g.isBlank()) out.add(g.strip());
+			}
+		return out;
+	}
+
+	/** Liste ersetzen (z. B. aus dem Plot-Menü). @return geändert */
+	public boolean setGreenhousePlots(List<String> plots) {
+		List<String> l = new ArrayList<>(plots.subList(0, Math.min(3, plots.size())));
+		if (l.isEmpty() || l.equals(activeGreenhousePlots())) return false;
+		greenhousePlotCount = l.size();
+		greenhousePlots = l;
+		return true;
 	}
 
 	/** E11 */
@@ -73,7 +99,7 @@ public class Settings {
 		}
 		if (sources == null) sources = new EnumMap<>(Source.class);
 		if (consumables == null) consumables = ConsumableWatcher.defaults();
-		if (greenhousePlots == null) greenhousePlots = new java.util.ArrayList<>();
+		if (greenhousePlots == null) greenhousePlots = new ArrayList<>();
 		greenhousePlotCount = Math.max(1, Math.min(3, greenhousePlotCount));
 		consumables = new ArrayList<>(consumables);
 		consumables.removeIf(t -> t == null || t.id == null || t.id.isBlank());

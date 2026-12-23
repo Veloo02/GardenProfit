@@ -3,6 +3,7 @@ package dev.gardenprofit;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.gardenprofit.command.GardenProfitCommand;
 import dev.gardenprofit.gui.SettingsScreen;
+import dev.gardenprofit.hud.InventoryPanel;
 import dev.gardenprofit.hud.ProfitPanel;
 import dev.gardenprofit.mc.ChatHook;
 import dev.gardenprofit.mc.GameReader;
@@ -46,8 +47,8 @@ public class GardenProfitClient implements ClientModInitializer {
 				"key.gardenprofit.menu", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), ProfitPanel::render);
 		ChatHook.register();
-		dev.gardenprofit.hud.InventoryPanel.register();
-		dev.gardenprofit.hud.InventoryPanel.registerComposter();
+		InventoryPanel.register();
+		InventoryPanel.registerComposter();
 		ClientTickEvents.END_CLIENT_TICK.register(GardenProfitClient::onTick);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> GardenProfitCommand.register(dispatcher));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> guard("Join", GardenProfitClient::worldChanged)));
@@ -79,7 +80,7 @@ public class GardenProfitClient implements ClientModInitializer {
 		guard("Simulation", Simulation::tick);
 		if (!Simulation.active()) guard("Reader", () -> GameReader.tick(mc));
 		guard("Tracker", () -> {
-			if (GardenProfit.tracker().tick(now)) dev.gardenprofit.Messages.info("New session started (you were away from the Garden).");
+			if (GardenProfit.tracker().tick(now)) Messages.info("New session started (you were away from the Garden).");
 		});
 		guard("Save", () -> GardenProfit.maybeSave(now));
 	}

@@ -2,9 +2,10 @@ package dev.gardenprofit.core.track;
 
 import dev.gardenprofit.core.crop.CropType;
 import dev.gardenprofit.core.parse.Patterns;
-import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.parse.SackChangeParser.Change;
+import dev.gardenprofit.core.parse.SackChangeParser;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -54,16 +56,16 @@ public final class ItemFlow {
 	}
 
 	/** Drops, die in keinen Sack gehen, aber immer zählen (Nutzer 20.12.): Name → Quelle. */
-	static final Map<String, Source> ALWAYS = Map.of(
-			"overclocker 3000", Source.PESTS,
-			"tool exp capsule", Source.FARMING,
-			"rarefinder chip", Source.FARMING,
-			"quickdraw chip", Source.FARMING,
-			"bookworm's favorite book", Source.PESTS,
-			"clipped wings", Source.PESTS,
-			"chirping stereo", Source.PESTS,
-			"squeaky toy", Source.PESTS,
-			"wriggling larva", Source.PESTS);
+	static final Map<String, Source> ALWAYS = Map.ofEntries(
+			Map.entry("overclocker 3000", Source.PESTS),
+			Map.entry("tool exp capsule", Source.FARMING),
+			Map.entry("rarefinder chip", Source.FARMING),
+			Map.entry("quickdraw chip", Source.FARMING),
+			Map.entry("bookworm's favorite book", Source.PESTS),
+			Map.entry("clipped wings", Source.PESTS),
+			Map.entry("chirping stereo", Source.PESTS),
+			Map.entry("squeaky toy", Source.PESTS),
+			Map.entry("wriggling larva", Source.PESTS));
 
 	private final Booker booker;
 	private final List<Pending> expected = new ArrayList<>();
@@ -88,7 +90,7 @@ public final class ItemFlow {
 	}
 
 	/** Zuletzt offene Menüs (für die Sack-Meldung, die bis 30 s später kommt). */
-	private final java.util.ArrayDeque<MenuSpan> menus = new java.util.ArrayDeque<>();
+	private final ArrayDeque<MenuSpan> menus = new ArrayDeque<>();
 	private MenuKind openKind = MenuKind.NONE;
 	private String openTitle;
 	private long openedAt;
@@ -296,7 +298,7 @@ public final class ItemFlow {
 			base = counts;
 			if (!menuOpen) return;
 		}
-		if (menuOpen && menuWasOpen && !java.util.Objects.equals(menuTitle, openTitle)) closeMenu(base, now); // Menü gewechselt
+		if (menuOpen && menuWasOpen && !Objects.equals(menuTitle, openTitle)) closeMenu(base, now); // Menü gewechselt
 		if (menuOpen) {
 			if (!menuWasOpen) {
 				menuWasOpen = true;

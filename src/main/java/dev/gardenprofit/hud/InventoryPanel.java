@@ -3,6 +3,8 @@ package dev.gardenprofit.hud;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.Config;
 import dev.gardenprofit.config.ConfigManager;
+import dev.gardenprofit.core.parse.Patterns;
+import dev.gardenprofit.core.text.Text;
 import dev.gardenprofit.core.track.PanelLines;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -12,6 +14,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -75,11 +78,11 @@ public final class InventoryPanel {
 			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) || screen instanceof InventoryScreen) return;
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
 				try {
-					String title = dev.gardenprofit.core.text.Text.clean(s.getTitle().getString());
-					boolean composter = dev.gardenprofit.core.parse.Patterns.get("composterMenu").matcher(title).matches()
+					String title = Text.clean(s.getTitle().getString());
+					boolean composter = Patterns.get("composterMenu").matcher(title).matches()
 							|| GardenProfit.tracker().composterOpen();
 					if (!composter) return;
-					List<String> lines = new java.util.ArrayList<>();
+					List<String> lines = new ArrayList<>();
 					lines.add("§e§lCheapest Fuel §8(per 1k fuel)");
 					lines.addAll(PanelLines.fuelLines(GardenProfit.tracker().valuer()));
 					fuelBox(g, mc.font, lines, s.width, s.height);

@@ -1,7 +1,10 @@
 package dev.gardenprofit.core.parse;
 
+import dev.gardenprofit.core.price.ItemIds;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,7 +85,7 @@ public final class ContestClaimParser {
 		if (m.matches()) {
 			long n = Patterns.number(m.group("amount"));
 			Matcher md = MEDALS.matcher(m.group("item"));
-			if (md.matches()) return new ItemAmount("MEDAL_" + md.group("kind").toUpperCase(java.util.Locale.ROOT), n);
+			if (md.matches()) return new ItemAmount("MEDAL_" + md.group("kind").toUpperCase(Locale.ROOT), n);
 			return RECOGNIZED_NO_VALUE; // Bits, XP …
 		}
 		String item;
@@ -94,6 +97,6 @@ public final class ContestClaimParser {
 			return null;
 		}
 		if (item.startsWith("Carnival Ticket")) return RECOGNIZED_NO_VALUE;
-		return new ItemAmount(dev.gardenprofit.core.price.ItemIds.guessId(item).orElse(item), n);
+		return new ItemAmount(ItemIds.guessId(item).orElse(item), n);
 	}
 }

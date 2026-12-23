@@ -10,6 +10,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.util.Locale;
+
 /** HUD-Editor (aus BlazeUtils, auf ein Element gekürzt): ziehen, Mausrad = Größe, Rechtsklick = zurücksetzen, Pfeiltasten = 1 px. */
 public class HudEditorScreen extends Screen {
 	private final Screen parent;
@@ -37,7 +39,7 @@ public class HudEditorScreen extends Screen {
 		g.fill(b[0] - 2, b[3] + 1, b[2] + 2, b[3] + 2, col);
 		g.fill(b[0] - 2, b[1] - 1, b[0] - 1, b[3] + 1, col);
 		g.fill(b[2] + 1, b[1] - 1, b[2] + 2, b[3] + 1, col);
-		String help = "Drag · scroll = size (" + String.format(java.util.Locale.ROOT, "%.2f", GardenProfit.config().hudScale)
+		String help = "Drag · scroll = size (" + String.format(Locale.ROOT, "%.2f", GardenProfit.config().hudScale)
 				+ "x) · right-click = default · arrows = 1 px · ESC";
 		g.text(font, help, (width - font.width(help)) / 2, height - 30, 0xFFE5E5E5, true);
 	}

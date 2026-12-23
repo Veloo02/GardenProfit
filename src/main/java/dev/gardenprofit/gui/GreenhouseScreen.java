@@ -41,6 +41,13 @@ public class GreenhouseScreen extends Screen {
 			addRenderableWidget(box);
 			y += 24;
 		}
+		String plot = GardenProfit.tracker().plot();
+		Button add = Button.builder(Component.literal("Add current plot"), b -> {
+			if (c.learnGreenhousePlot(GardenProfit.tracker().plot())) GardenProfit.settingsChanged();
+			rebuildWidgets();
+		}).bounds(x, y + 20, 200, 20).build();
+		add.active = plot != null && !c.greenhousePlot(plot) && c.activeGreenhousePlots().size() < 3;
+		addRenderableWidget(add);
 		addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose()).bounds(width / 2 - 50, height - 26, 100, 18).build());
 	}
 
@@ -50,6 +57,7 @@ public class GreenhouseScreen extends Screen {
 		int x = width / 2 - 100;
 		g.text(font, "§e§lGreenhouse plots", x, 14, 0xFFFFFFFF, true);
 		g.text(font, "§7Everything you get in these plots counts as Greenhouse.", x, 26, 0xFFFFFFFF, true);
+		g.text(font, "§8Auto: open Configure Plots at the Desk once.", x, height - 40, 0xFFFFFFFF, true);
 		int y = 70 + GardenProfit.config().greenhousePlotCount * 24 + 6;
 		String plot = GardenProfit.tracker().plot();
 		g.text(font, "§7Current plot: " + (plot == null ? "§8none" : "§f" + plot

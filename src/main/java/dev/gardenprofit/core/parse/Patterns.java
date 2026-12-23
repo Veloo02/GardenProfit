@@ -1,6 +1,8 @@
 package dev.gardenprofit.core.parse;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -44,6 +46,10 @@ public final class Patterns {
 		DEFAULTS.put("trackedSack", "(?:Enchanted )?(?:Agronomy|Vinyl|Garden|Mutations?) Sack");
 		// Greenhouse-Ernte (Mutationen) landet im Mutations Sack (PROFITQUELLEN Q7, ❓ Name per Dump prüfen)
 		DEFAULTS.put("greenhouseSack", "(?:Enchanted )?Mutations? Sack");
+		// Plot-Menü (Desk → Configure Plots): Greenhouse-Plots automatisch übernehmen (❓ Wortlaut per Dump prüfen)
+		DEFAULTS.put("plotMenu", "Configure Plots|.*Plots?");
+		DEFAULTS.put("plotItem", "Plot - (?<plot>.+)");
+		DEFAULTS.put("greenhouseLore", "(?i)(?:.*\\W)?greenhouse(?:\\W.*)?");
 		DEFAULTS.put("farmingSack", "(?:Enchanted )?Agronomy Sack");
 		DEFAULTS.put("sackWindow", ".*\\(Last (?<s>\\d+)s\\.\\)\\s*");
 		// Menü, in dem man Items zwischen Inventar und Sack verschiebt
@@ -82,8 +88,8 @@ public final class Patterns {
 	}
 
 	/** Überschreibungen aus der Config setzen (ungültige werden verworfen). @return Namen der verworfenen Muster */
-	public static java.util.List<String> setOverrides(Map<String, String> custom) {
-		java.util.List<String> bad = new java.util.ArrayList<>();
+	public static List<String> setOverrides(Map<String, String> custom) {
+		List<String> bad = new ArrayList<>();
 		Map<String, String> ok = new LinkedHashMap<>();
 		if (custom != null) {
 			custom.forEach((k, v) -> {

@@ -1,6 +1,7 @@
 package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
+import dev.gardenprofit.core.parse.PlotMenuParser;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
 import dev.gardenprofit.core.price.ItemIds;
@@ -14,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,8 +78,21 @@ public final class GameReader {
 		// Sack-Items, die ins Inventar gehen (ItemFlow)
 		t.onGardenInventory(byName, menuOpen, menuOpen ? Text.clean(screen.getTitle().getString()) : null, now);
 
-		// Visitor-Menü (G9)
-		if (screen instanceof AbstractContainerScreen<?> cs && !(screen instanceof InventoryScreen)) readVisitor(t, cs, now);
+		// Visitor-Menü (G9), Plot-Menü (Greenhouse-Plots)
+		if (screen instanceof AbstractContainerScreen<?> cs && !(screen instanceof InventoryScreen)) {
+			readVisitor(t, cs, now);
+			if (tick % 20 == 0) readPlotMenu(t, cs);
+		}
+		if (t.takeSettingsDirty()) GardenProfit.settingsChanged();
+	}
+
+	private static void readPlotMenu(GardenTracker t, AbstractContainerScreen<?> cs) {
+		List<PlotMenuParser.Slot> slots = new ArrayList<>();
+		for (Slot slot : cs.getMenu().slots) {
+			ItemStack s = slot.getItem();
+			if (!s.isEmpty()) slots.add(new PlotMenuParser.Slot(s.getHoverName().getString(), ItemData.lore(s)));
+		}
+		t.onPlotMenu(cs.getTitle().getString(), slots);
 	}
 
 	private static void readVisitor(GardenTracker t, AbstractContainerScreen<?> cs, long now) {
@@ -96,7 +111,7 @@ public final class GameReader {
 
 	/** Tab-Liste als Text (nur für die Garden-Erkennung). */
 	static List<String> tabLines(Minecraft mc) {
-		List<String> out = new java.util.ArrayList<>();
+		List<String> out = new ArrayList<>();
 		try {
 			if (mc.getConnection() == null) return out;
 			for (var p : mc.getConnection().getListedOnlinePlayers()) {

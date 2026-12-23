@@ -1,24 +1,29 @@
 package dev.gardenprofit.core;
 
+import dev.gardenprofit.core.parse.PlotMenuParser;
+import dev.gardenprofit.core.parse.SackChangeParser.Change;
+import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
+import dev.gardenprofit.core.price.ItemIds;
+import dev.gardenprofit.core.price.PriceMode;
 import dev.gardenprofit.core.price.Quote;
 import dev.gardenprofit.core.price.Valuer;
+import dev.gardenprofit.core.text.Text;
 import dev.gardenprofit.core.track.ActiveClock;
 import dev.gardenprofit.core.track.BountifulMatcher;
 import dev.gardenprofit.core.track.ConsumableWatcher;
 import dev.gardenprofit.core.track.GardenTracker;
 import dev.gardenprofit.core.track.ItemFlow;
-import dev.gardenprofit.core.parse.SackChangeParser.Change;
 import dev.gardenprofit.core.track.Ledger;
 import dev.gardenprofit.core.track.PanelLines;
-import dev.gardenprofit.core.text.Text;
 import dev.gardenprofit.core.track.SessionManager;
 import dev.gardenprofit.core.track.Settings;
 import dev.gardenprofit.core.track.Source;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -135,7 +140,7 @@ class TrackerTest {
 		t.setInGarden(true);
 		for (int i = 0; i < 12; i++) t.onSack(List.of(ch("Item" + i, 1, "Garden Sack")), 30_000, now);
 		t.tick(now + ItemFlow.HOLD_MS + ItemFlow.EXPECT_MS);
-		List<Source> rows = new java.util.ArrayList<>();
+		List<Source> rows = new ArrayList<>();
 		List<String> lines = PanelLines.build(t, false, rows);
 		assertEquals(lines.size(), rows.size());
 		assertTrue(rows.contains(Source.PESTS));
@@ -189,7 +194,7 @@ class TrackerTest {
 
 	@Test
 	void instantSellZeroCountsZero() {
-		t.settings().priceSource = dev.gardenprofit.core.price.PriceMode.INSTANT_SELL;
+		t.settings().priceSource = PriceMode.INSTANT_SELL;
 		t.applySettings();
 		prices.quotes.put("ENCHANTMENT_TURBO_WHEAT_1", new Quote(9_000, 0, 9_000, Double.NaN, Double.NaN));
 		assertEquals(0, t.valuer().income("ENCHANTMENT_TURBO_WHEAT_1"), 1e-9);
@@ -237,7 +242,7 @@ class TrackerTest {
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_000_000, false, false, now + 100);
 		t.onHeldTool("THEORETICAL_HOE_POTATO_3", "uuid-1", 1_001_000, false, false, now + 1_000);
 		assertEquals(3_000, t.pendingFarming(), 1e-9);
-		assertTrue(dev.gardenprofit.core.track.PanelLines.build(t, false).stream().anyMatch(l -> l.contains("Farming") && l.contains("3k")));
+		assertTrue(PanelLines.build(t, false).stream().anyMatch(l -> l.contains("Farming") && l.contains("3k")));
 		t.onSack(List.of(ch("Potato", 1_000, "Agronomy Sack")), 28_000, now + 20_000);
 		assertEquals(0, t.pendingFarming(), 1e-9); // jetzt echt gebucht, Schätzung weg
 		assertEquals(1_001, amount(Source.FARMING, "POTATO_ITEM"));
@@ -362,7 +367,7 @@ class TrackerTest {
 	void realDumpSackMessageWithAutoCompact() {
 		// Dump 20.12.: Hex-Farben, „(Agronomy Sack, Agronomy Sack)“, Enchanted Agronomy Sack presst selbst
 		prices.put("WHEAT", 1).put("SEEDS", 1).put("ENCHANTED_WHEAT", 160).put("ENCHANTED_SEEDS", 160);
-		var changes = dev.gardenprofit.core.parse.SackChangeParser.parse(List.of(
+		var changes = SackChangeParser.parse(List.of(
 				"§#55FF55Added items:\n§#55FF55  +6 §#FFFF55Enchanted Seeds§#555555 (Enchanted Agronomy Sack)§#55FF55\n"
 						+ "§#55FF55  +4 §#FFFF55Enchanted Wheat§#555555 (Enchanted Agronomy Sack)§#55FF55\n"
 						+ "§#55FF55  +1,010 §#FFFF55Seeds§#555555 (Agronomy Sack, Agronomy Sack)§#55FF55\n"
@@ -370,7 +375,7 @@ class TrackerTest {
 				"§#FF5555Removed items:\n§#FF5555  -981 §#FFFF55Seeds§#555555 (Agronomy Sack, Agronomy Sack)§#FF5555\n"
 						+ "§#FF5555  -640 §#FFFF55Wheat§#555555 (Agronomy Sack, Agronomy Sack)§#FF5555"));
 		assertEquals(6, changes.size());
-		long window = dev.gardenprofit.core.parse.SackChangeParser.windowMs("[Sacks] +1,679 items, -1,621 items. (Last 6s.)");
+		long window = SackChangeParser.windowMs("[Sacks] +1,679 items, -1,621 items. (Last 6s.)");
 		assertEquals(6_000, window);
 		t.onSack(changes, window, now);
 		t.tick(now + ItemFlow.TRANSFER_MS + 1);
@@ -539,8 +544,8 @@ class TrackerTest {
 		t.onChat("[Bazaar] Sold 2x Clipped Wings for 39,638 coins!", now + 300_000); // andere Verkäufe nicht
 		assertEquals(1, amount(Source.PESTS, "Pesterminator I"));
 		assertEquals(3_373, session().value(Source.PESTS, t.valuer()), 1e-6); // echter Erlös, nicht Bazaar-Preis
-		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookFromEnchant("pesterminator", 1));
-		assertEquals("Pesterminator I", dev.gardenprofit.core.price.ItemIds.bookName("Enchanted Book (Pesterminator I)"));
+		assertEquals("Pesterminator I", ItemIds.bookFromEnchant("pesterminator", 1));
+		assertEquals("Pesterminator I", ItemIds.bookName("Enchanted Book (Pesterminator I)"));
 	}
 
 	@Test
@@ -855,13 +860,13 @@ class TrackerTest {
 		t.tick(now + 10_000);
 		long active = session().activeMs;
 		assertTrue(active > 0);
-		assertFalse(dev.gardenprofit.core.track.PanelLines.uptime(t, false, now + 10_000).contains("STOPPED"));
+		assertFalse(PanelLines.uptime(t, false, now + 10_000).contains("STOPPED"));
 		t.setStopped(true);
 		t.tick(now + 20_000);
 		t.onChat("SPRAYONATOR! You sprayed Plot - 7 with Compost!", now + 20_000);
 		assertEquals(active, session().activeMs);
 		assertEquals(1, session().count(Source.SPRAYS));
-		assertTrue(dev.gardenprofit.core.track.PanelLines.uptime(t, false, now + 20_000).startsWith("§cSTOPPED"));
+		assertTrue(PanelLines.uptime(t, false, now + 20_000).startsWith("§cSTOPPED"));
 		t.setStopped(false);
 		assertFalse(t.stopped());
 	}
@@ -885,7 +890,7 @@ class TrackerTest {
 	@Test
 	void mutationsSackIsGreenhouse() {
 		prices.put("Ashwreath", 5_000);
-		t.onSack(java.util.List.of(new dev.gardenprofit.core.parse.SackChangeParser.Change("Ashwreath", 3, "Mutations Sack")), 30_000, now);
+		t.onSack(List.of(new SackChangeParser.Change("Ashwreath", 3, "Mutations Sack")), 30_000, now);
 		assertEquals(3, amount(Source.GREENHOUSE, "Ashwreath"));
 		assertEquals(0, amount(Source.PESTS, "Ashwreath"));
 		assertTrue(PanelLines.build(t, false, null).stream().anyMatch(l -> l.contains("Greenhouse")));
@@ -894,10 +899,10 @@ class TrackerTest {
 	@Test
 	void greenhousePlotRoutesFarmingAndPests() {
 		settings.greenhousePlotCount = 1;
-		settings.greenhousePlots = new java.util.ArrayList<>(List.of("4"));
+		settings.greenhousePlots = new ArrayList<>(List.of("4"));
 		prices.put("Wild Rose", 2).put("Fermento", 240_000);
 		// im Greenhouse-Plot 4: Ernte + Rare Drop → Greenhouse
-		for (int i = 0; i < 60; i++) t.onSidebar(new dev.gardenprofit.core.parse.SidebarParser.Info(-1, true, "4", -1), false, now + i * 500L);
+		for (int i = 0; i < 60; i++) t.onSidebar(new SidebarParser.Info(-1, true, "4", -1), false, now + i * 500L);
 		long at = now + 30_000;
 		t.onSack(List.of(ch("Wild Rose", 288, "Agronomy Sack")), 28_000, at);
 		t.onChat("RARE DROP! Fermento (+150)", at);
@@ -912,9 +917,36 @@ class TrackerTest {
 		t.tick(at + 40_000);
 		assertEquals(2, amount(Source.GREENHOUSE, "Jerryflower"));
 		// draußen in Plot 3 → Farming
-		for (int i = 0; i < 60; i++) t.onSidebar(new dev.gardenprofit.core.parse.SidebarParser.Info(-1, true, "3", -1), false, at + 1_000 + i * 500L);
+		for (int i = 0; i < 60; i++) t.onSidebar(new SidebarParser.Info(-1, true, "3", -1), false, at + 1_000 + i * 500L);
 		t.onSack(List.of(ch("Wild Rose", 100, "Agronomy Sack")), 28_000, at + 31_000);
 		assertEquals(100, amount(Source.FARMING, "WILD_ROSE"));
 		assertEquals(288, amount(Source.GREENHOUSE, "WILD_ROSE"));
+	}
+
+	@Test
+	void greenhousePlotsLearnedAutomatically() {
+		settings.greenhousePlots = new ArrayList<>();
+		// Plot-Menü: Plot 4 und 7 haben eine Greenhouse-Zeile
+		var slots = List.of(
+				new PlotMenuParser.Slot("§aPlot - 4", List.of("§7Type: §aGreenhouse")),
+				new PlotMenuParser.Slot("Plot - 3", List.of("Wheat")),
+				new PlotMenuParser.Slot("Plot - 7", List.of("Greenhouse Tier I")),
+				new PlotMenuParser.Slot("Plot - 9", List.of("Unlock a Greenhousey thing")));
+		t.onPlotMenu("Visitor's Logbook", slots);
+		assertTrue(settings.activeGreenhousePlots().isEmpty());
+		t.onPlotMenu("Configure Plots", slots);
+		assertEquals(List.of("4", "7"), settings.activeGreenhousePlots());
+		assertTrue(t.takeSettingsDirty());
+		assertFalse(t.takeSettingsDirty());
+		// Mutations Sack wächst, Spieler stand 30 s in Plot 2 → Plot 2 dazu
+		for (int i = 0; i < 61; i++) t.onSidebar(new SidebarParser.Info(-1, true, "2", -1), false, now + i * 500L);
+		t.onSack(List.of(ch("Ashwreath", 3, "Mutations Sack")), 28_000, now + 30_000);
+		assertEquals(List.of("4", "7", "2"), settings.activeGreenhousePlots());
+		assertEquals(3, amount(Source.GREENHOUSE, "Ashwreath"));
+		// gerade erst den Plot gewechselt → nicht lernen (und voll)
+		settings.setGreenhousePlots(List.of("4"));
+		t.onSidebar(new SidebarParser.Info(-1, true, "5", -1), false, now + 31_000);
+		t.onSack(List.of(ch("Ashwreath", 3, "Mutations Sack")), 28_000, now + 32_000);
+		assertEquals(List.of("4"), settings.activeGreenhousePlots());
 	}
 }

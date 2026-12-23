@@ -1,6 +1,7 @@
 package dev.gardenprofit.gui;
 
 import dev.gardenprofit.GardenProfit;
+import dev.gardenprofit.GardenProfitClient;
 import dev.gardenprofit.config.Config;
 import dev.gardenprofit.core.price.BrassMode;
 import dev.gardenprofit.core.track.Source;
@@ -120,7 +121,7 @@ public class SettingsScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
 		super.extractRenderState(g, mx, my, delta);
-		String title = "§e§lGardenProfit §7" + dev.gardenprofit.GardenProfitClient.modVersion() + "  §7Prices: "
+		String title = "§e§lGardenProfit §7" + GardenProfitClient.modVersion() + "  §7Prices: "
 				+ (GardenProfit.PRICES.known() > 0 ? "§a" + GardenProfit.PRICES.known() + " items" : "§cnone yet")
 				+ (GardenProfit.PRICES.lastError().isEmpty() ? "" : " §8(" + GardenProfit.PRICES.lastError() + ")");
 		g.text(font, title, (width - font.width(title)) / 2, 8, 0xFFFFFFFF, true);

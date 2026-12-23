@@ -5,16 +5,22 @@ import dev.gardenprofit.core.parse.ChatLines;
 import dev.gardenprofit.core.parse.ContestClaimParser;
 import dev.gardenprofit.core.parse.CropFever;
 import dev.gardenprofit.core.parse.ItemAmount;
+import dev.gardenprofit.core.parse.Patterns;
 import dev.gardenprofit.core.parse.PestParser;
+import dev.gardenprofit.core.parse.PlotMenuParser;
 import dev.gardenprofit.core.parse.RareCropParser;
+import dev.gardenprofit.core.parse.SackChangeParser;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.SprayParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser.Offer;
 import dev.gardenprofit.core.price.Valuer;
 
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Matcher;
 
 /**
  * Zentrale Logik ohne Minecraft: bekommt Chatzeilen, Sidebar, Werkzeug-Zähler, Inventar und Visitor-Angebote
@@ -43,7 +49,7 @@ public final class GardenTracker {
 	public static final long CROP_WAIT_MS = 45_000, SACKS_DEAD_MS = 120_000;
 	private record CropGain(CropType crop, long amount, long at) {
 	}
-	private final java.util.ArrayDeque<CropGain> cropBuffer = new java.util.ArrayDeque<>();
+	private final ArrayDeque<CropGain> cropBuffer = new ArrayDeque<>();
 	private long lastSackAt = Long.MIN_VALUE / 4;
 	private long sackMessages;
 
@@ -118,18 +124,33 @@ public final class GardenTracker {
 		return settings.enabled;
 	}
 
-	// ------------------------------------------------------------------ Buchen
-
 	// ------------------------------------------------------------------ Greenhouse-Plots
 
 	/** Aufenthalt im Greenhouse-Plot (Sidebar-Proben, ~0,5 s Abstand), für Sack-Meldungen mit Zeitraum. */
-	private final java.util.ArrayDeque<long[]> ghSamples = new java.util.ArrayDeque<>();
+	private final ArrayDeque<long[]> ghSamples = new ArrayDeque<>();
 	private boolean inGreenhouse;
 	private long lastNow;
 	/** Zeitraum der gerade verarbeiteten Sack-Meldung, sonst -1 (= jetzt). */
 	private long routeWindowMs = -1;
 
 	private String plot;
+	/** Seit wann der Spieler im aktuellen Plot steht (für das automatische Lernen). */
+	private long plotSince;
+	/** Einstellungen hat der Tracker selbst geändert (Greenhouse-Plot gelernt) → speichern. */
+	private boolean settingsDirty;
+
+	/** @return true einmal nach einer eigenen Änderung der Einstellungen (dann speichern) */
+	public boolean takeSettingsDirty() {
+		boolean d = settingsDirty;
+		settingsDirty = false;
+		return d;
+	}
+
+	/** Plot-Menü offen: dort markierte Greenhouse-Plots übernehmen (ersetzt die Liste). */
+	public void onPlotMenu(String title, List<PlotMenuParser.Slot> slots) {
+		List<String> gh = PlotMenuParser.greenhousePlots(title, slots);
+		if (gh != null && settings.setGreenhousePlots(gh)) settingsDirty = true;
+	}
 
 	/** Plotname aus der Sidebar („4“), null außerhalb eines Plots. */
 	public String plot() {
@@ -140,26 +161,21 @@ public final class GardenTracker {
 		return inGreenhouse;
 	}
 
-	/** Anteil der Proben im Greenhouse im Zeitraum (NaN ohne Proben). */
-	double greenhouseShare(long from, long to) {
+	/** War der Spieler im Zeitraum (bis jetzt) überwiegend im Greenhouse? Ohne Proben: Stand jetzt. */
+	private boolean mostlyGreenhouse(long windowMs) {
 		int all = 0, gh = 0;
 		for (long[] x : ghSamples) {
-			if (x[0] < from || x[0] > to) continue;
+			if (x[0] < lastNow - windowMs || x[0] > lastNow) continue;
 			all++;
 			if (x[1] != 0) gh++;
 		}
-		return all == 0 ? Double.NaN : (double) gh / all;
+		return all == 0 ? inGreenhouse : gh * 2 >= all;
 	}
 
 	/** Farming/Pests aus einem Greenhouse-Plot zählen als Greenhouse (Nutzerwunsch 20.12.). */
 	private Source route(Source s) {
 		if (s != Source.FARMING && s != Source.BOUNTIFUL && s != Source.PESTS) return s;
-		boolean gh;
-		if (routeWindowMs < 0) gh = inGreenhouse;
-		else {
-			double share = greenhouseShare(lastNow - routeWindowMs, lastNow);
-			gh = Double.isNaN(share) ? inGreenhouse : share >= 0.5;
-		}
+		boolean gh = routeWindowMs < 0 ? inGreenhouse : mostlyGreenhouse(routeWindowMs);
 		return gh ? Source.GREENHOUSE : s;
 	}
 
@@ -240,29 +256,29 @@ public final class GardenTracker {
 		ChatLines.buff(clean).ifPresent(e -> consumables.onBuff(e, now));
 		contests.onChat(clean, now).ifPresent(c -> bookContest(c, now));
 		// Pesterminator-Buch zählt erst beim Bazaar-Verkauf, zum echten Erlös (Nutzerwunsch 20.12.; Drop-Zeile unklar)
-		java.util.regex.Matcher sale = dev.gardenprofit.core.parse.Patterns.get("bazaarSold").matcher(clean);
+		Matcher sale = Patterns.get("bazaarSold").matcher(clean);
 		if (sale.matches() && !sessions.simulating()) {
 			String item = sale.group("item").strip();
-			if (dev.gardenprofit.core.parse.Patterns.get("soldOnSale").matcher(item).matches()) {
-				sold(Source.PESTS, item, dev.gardenprofit.core.parse.Patterns.number(sale.group("amount")),
-						dev.gardenprofit.core.parse.Patterns.decimal(sale.group("price")));
+			if (Patterns.get("soldOnSale").matcher(item).matches()) {
+				sold(Source.PESTS, item, Patterns.number(sale.group("amount")),
+						Patterns.decimal(sale.group("price")));
 				return;
 			}
 		}
 		if (!inGarden) return;
 
-		if (dev.gardenprofit.core.parse.Patterns.get("supercraft").matcher(clean).matches()) {
+		if (Patterns.get("supercraft").matcher(clean).matches()) {
 			flow.onSupercraft(now);
 			return;
 		}
 		// Shards von Pests (Charm): direkt buchen, landen in der Hunting Box (kein Sack/Inventar)
-		java.util.regex.Matcher shard = dev.gardenprofit.core.parse.Patterns.get("charmShard").matcher(clean);
+		Matcher shard = Patterns.get("charmShard").matcher(clean);
 		if (shard.matches()) {
-			income(Source.PESTS, shard.group("item").strip(), dev.gardenprofit.core.parse.Patterns.number(shard.group("n")));
+			income(Source.PESTS, shard.group("item").strip(), Patterns.number(shard.group("n")));
 			activity(now);
 			return;
 		}
-		java.util.regex.Matcher pick = dev.gardenprofit.core.parse.Patterns.get("compostPickup").matcher(clean);
+		Matcher pick = Patterns.get("compostPickup").matcher(clean);
 		if (pick.matches()) {
 			long n = Long.parseLong(pick.group("n").replace(",", ""));
 			// sofort buchen, späterer Sack-/Inventar-Zugang wird verschluckt
@@ -271,7 +287,7 @@ public final class GardenTracker {
 			activity(now);
 			return;
 		}
-		if (dev.gardenprofit.core.parse.Patterns.get("composterAdded").matcher(clean).matches()) {
+		if (Patterns.get("composterAdded").matcher(clean).matches()) {
 			flow.onComposter(now);
 			activity(now);
 			return;
@@ -350,7 +366,9 @@ public final class GardenTracker {
 	public void onSidebar(SidebarParser.Info info, boolean menuOpen, long now) {
 		inGarden = info.inGarden();
 		lastNow = now;
-		plot = inGarden ? info.plot() : null;
+		String p = inGarden ? info.plot() : null;
+		if (!Objects.equals(p, plot)) plotSince = now;
+		plot = p;
 		inGreenhouse = inGarden && settings.greenhousePlot(info.plot());
 		ghSamples.addLast(new long[]{now, inGreenhouse ? 1 : 0});
 		flow.greenhouse = inGreenhouse;
@@ -420,21 +438,27 @@ public final class GardenTracker {
 	}
 
 	/** G12 Sack-Meldung. */
-	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long now) {
+	public void onSack(List<SackChangeParser.Change> changes, long now) {
 		onSack(changes, 30_000, now);
 	}
 
 	/** G12 mit Zeitraum aus „(Last 28s.)“. */
-	public void onSack(List<dev.gardenprofit.core.parse.SackChangeParser.Change> changes, long windowMs, long now) {
-		if (changes.stream().anyMatch(c -> dev.gardenprofit.core.parse.SackChangeParser.tracked(c.sack()))) {
+	public void onSack(List<SackChangeParser.Change> changes, long windowMs, long now) {
+		if (changes.stream().anyMatch(c -> SackChangeParser.tracked(c.sack()))) {
 			lastSackAt = now;
 			sackMessages++;
 			cropBuffer.removeIf(c -> c.at() <= now); // diese Crops stehen in der Sack-Meldung
 		}
 		lastNow = now;
+		// Mutations Sack wächst, Spieler stand die ganze Zeit im selben Plot → das ist ein Greenhouse-Plot
+		if (inGarden && plot != null && now - plotSince >= windowMs
+				&& changes.stream().anyMatch(c -> c.delta() > 0 && SackChangeParser.greenhouse(c.sack()))
+				&& settings.learnGreenhousePlot(plot)) {
+			settingsDirty = true;
+			inGreenhouse = true;
+		}
 		routeWindowMs = windowMs;
-		double share = greenhouseShare(now - windowMs, now);
-		flow.greenhouse = Double.isNaN(share) ? inGreenhouse : share >= 0.5;
+		flow.greenhouse = mostlyGreenhouse(windowMs);
 		try {
 			flow.onSack(changes, inGarden || now - lastInGardenAt <= ItemFlow.EXPECT_MS, windowMs, now);
 		} finally {

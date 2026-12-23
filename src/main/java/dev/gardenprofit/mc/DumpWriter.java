@@ -1,8 +1,11 @@
 package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
+import dev.gardenprofit.GardenProfitClient;
 import dev.gardenprofit.config.ConfigManager;
+import dev.gardenprofit.core.price.Valuer;
 import dev.gardenprofit.core.text.Text;
+import dev.gardenprofit.core.track.Source;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -17,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Locale;
 
 /**
  * B4 Debug-Dump nach config/gardenprofit/dumps/: letzte 300 Chatzeilen mit Formatcodes und Hover-Texten, Sidebar,
@@ -48,20 +52,20 @@ public final class DumpWriter {
 				.append("  last try: ").append(ago(p.lastAttemptMillis())).append("  error: '").append(p.lastError()).append("'\n");
 		b.append("BIN source: ").append(p.binSourceUsed().isEmpty() ? "none" : p.binSourceUsed()).append("  BIN age: ")
 				.append(ago(p.lastBinsMillis())).append("  price source: ").append(cfg.priceSource.label)
-				.append("  brass: ").append(String.format(java.util.Locale.ROOT, "%.1f", GardenProfit.tracker().valuer().brass()))
-				.append(" (").append(cfg.brassMode.label).append(", Green Thumb ").append(p.quote(dev.gardenprofit.core.price.Valuer.GREEN_THUMB)).append(")\n");
+				.append("  brass: ").append(String.format(Locale.ROOT, "%.1f", GardenProfit.tracker().valuer().brass()))
+				.append(" (").append(cfg.brassMode.label).append(", Green Thumb ").append(p.quote(Valuer.GREEN_THUMB)).append(")\n");
 		var t = GardenProfit.tracker();
 		var v = t.valuer();
 		var l = t.sessions().session();
-		for (var s : dev.gardenprofit.core.track.Source.values()) {
+		for (var s : Source.values()) {
 			for (var line : l.breakdown(s, v)) {
 				String item = line.item();
 				b.append(s.name()).append("  ").append(item == null ? "coins" : item).append(" -> ")
 						.append(item == null ? "" : String.valueOf(p.resolveId(item))).append("  x").append(line.amount())
-						.append(String.format(java.util.Locale.ROOT, "  = %,.0f", line.coins())).append(line.known() ? "" : "  NO PRICE");
+						.append(String.format(Locale.ROOT, "  = %,.0f", line.coins())).append(line.known() ? "" : "  NO PRICE");
 				if (item != null) {
 					var q = p.quote(item);
-					b.append(String.format(java.util.Locale.ROOT, "  [offer %.1f, instant %.1f, buy %.1f, bin %.1f, npc %.1f]",
+					b.append(String.format(Locale.ROOT, "  [offer %.1f, instant %.1f, buy %.1f, bin %.1f, npc %.1f]",
 							q.sellOffer(), q.instantSell(), q.instantBuy(), q.lowestBin(), q.npc()));
 				}
 				b.append('\n');
@@ -72,7 +76,7 @@ public final class DumpWriter {
 	/** @return Pfad der Datei oder null */
 	public static Path write(Minecraft mc) {
 		StringBuilder b = new StringBuilder();
-		b.append("GardenProfit Dump ").append(LocalDateTime.now()).append("  version ").append(dev.gardenprofit.GardenProfitClient.modVersion()).append("\n\n");
+		b.append("GardenProfit Dump ").append(LocalDateTime.now()).append("  version ").append(GardenProfitClient.modVersion()).append("\n\n");
 		var t = GardenProfit.tracker();
 		b.append("== State ==\ninGarden=").append(t.inGarden()).append(" noCultivating=").append(t.noCultivating())
 				.append(" sackItems=").append(t.flow().known().size()).append(" sackMessages=").append(t.sackMessages())

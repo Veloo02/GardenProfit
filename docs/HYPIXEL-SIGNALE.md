@@ -30,6 +30,7 @@ Status: ✅ = in SkyHanni/Skyblocker aktuell benutzt (sehr wahrscheinlich richti
 | **G21** | Item verbraucht | eigenes Inventar: Anzahl eines Items sinkt, kein Screen offen, keine Wurf-Taste in den letzten 10 Ticks | Inventar | ❓ (eigene Logik, testen) |
 | **G22** | Brass-Stand | Sidebar `Brass: §c3,416` (Muster `(?:§.)*(?:Copper|Brass): (?:§.)*(?<brass>[\d,]+).*`); Tab-Widget `Copper: …` (altes Wort) | Sidebar/Tab | ✅ |
 | **G23** | Kaufpreis merken | AH: `You purchased New Year Cake (Year 143) for 2,000,000 coins!` · Bazaar: `[Bazaar] Bought 1x Small Storage for 3,999.5 coins!` (nicht: `Buy Order Setup!` – das ist nur eine Order) | Chat | ✅ |
+| **G24** | Greenhouse-Plots im Plot-Menü | Desk → `Configure Plots`: Item `Plot - 4`, Lore-Zeile mit `Greenhouse` (Muster `plotMenu`/`plotItem`/`greenhouseLore`) | Menü | ❓ |
 
 ## Details, die man leicht falsch macht
 - **G1 Field Mouse / Lunar Moth:** mehrere G1-Zeilen pro Kill. Kill nur zählen bei Item `Dung` (Field Mouse) bzw. `Enchanted Sunflower` (Lunar Moth). `Overclocker 3000` in G1-Form nie als Kill zählen.
@@ -53,6 +54,6 @@ Status: ✅ = in SkyHanni/Skyblocker aktuell benutzt (sehr wahrscheinlich richti
 2. Einen Pest töten (G1, G3).
 3. Einen Spray benutzen (G4).
 4. Einen Visitor öffnen und annehmen (G9, G10).
-5. Ins Greenhouse gehen, ernten (G12, G18).
+5. Ins Greenhouse gehen, ernten (G12, G18). Vorher Desk → Configure Plots offen lassen und dumpen (G24).
 6. Einen Trank trinken / Repellent benutzen (G13, G15, G21).
 7. Nach einem Contest bei Jacob abholen (G11).

@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Locale;
 
 /** E11: beobachtete Consumables (Item-ID, Name für Kaufzeilen, optional Effektname der BUFF-Zeile), + / −. */
 public class ConsumablesScreen extends Screen {
@@ -48,7 +49,7 @@ public class ConsumablesScreen extends Screen {
 		addRenderableWidget(name);
 		addRenderableWidget(effect);
 		addRenderableWidget(Button.builder(Component.literal("§a+"), b -> {
-			String i = id.getValue().strip().toUpperCase(java.util.Locale.ROOT);
+			String i = id.getValue().strip().toUpperCase(Locale.ROOT);
 			if (i.isEmpty()) return;
 			GardenProfit.config().consumables.add(new Tracked(i, name.getValue().strip(), effect.getValue().strip()));
 			GardenProfit.settingsChanged();

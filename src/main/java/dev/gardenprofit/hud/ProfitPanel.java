@@ -3,6 +3,7 @@ package dev.gardenprofit.hud;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.Config;
 import dev.gardenprofit.core.track.PanelLines;
+import dev.gardenprofit.core.track.Source;
 import dev.gardenprofit.gui.HudEditorScreen;
 import dev.gardenprofit.mc.Simulation;
 import net.minecraft.client.DeltaTracker;
@@ -10,16 +11,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** T13: das eine HUD-Panel. Text mit Schatten, kein Hintergrund (wie das SkyHanni-Vorbild). */
 public final class ProfitPanel {
 	/** Zuletzt gezeichnete Fläche [x1, y1, x2, y2] (für den Editor). */
 	public static int[] bounds = {0, 0, 0, 0};
 	/** Zuletzt gezeichnete Quellenzeilen {x1, y1, x2, y2} mit ihrer Quelle (Hover im Inventar). */
-	public static final List<Row> ROWS = new java.util.concurrent.CopyOnWriteArrayList<>();
+	public static final List<Row> ROWS = new CopyOnWriteArrayList<>();
 
-	public record Row(int x1, int y1, int x2, int y2, dev.gardenprofit.core.track.Source source) {
+	public record Row(int x1, int y1, int x2, int y2, Source source) {
 	}
 	private static boolean errorLogged;
 
@@ -57,7 +60,7 @@ public final class ProfitPanel {
 	/** @param maxRight rechter Rand, den das Panel nicht überschreiten darf (Inventar), -1 = keiner */
 	public static void draw(GuiGraphicsExtractor g, Font font, Config cfg, int maxRight) {
 		boolean sim = Simulation.active();
-		List<dev.gardenprofit.core.track.Source> src = new java.util.ArrayList<>();
+		List<Source> src = new ArrayList<>();
 		List<String> lines = PanelLines.build(GardenProfit.tracker(), sim, src);
 		String title = lines.getFirst(), time = PanelLines.uptime(GardenProfit.tracker(), sim, GardenProfit.now());
 		// Zeilen „Label: Wert“ → Label links, Wert rechtsbündig (wie BlazeUtils); Zeilen ohne „: “ ganz links
@@ -89,7 +92,7 @@ public final class ProfitPanel {
 		g.text(font, time, w - font.width(time), 0, 0xFFFFFFFF, true);
 		g.fill(0, lineH, w, lineH + 1, HAIR);
 		int ly = lineH + 4;
-		List<Row> rows = new java.util.ArrayList<>();
+		List<Row> rows = new ArrayList<>();
 		for (int i = 1; i < lines.size(); i++) {
 			if (i == sep && sep > 1) {
 				g.fill(0, ly + 1, w, ly + 2, HAIR);

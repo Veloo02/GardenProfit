@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Kassenbuch (DATENMODELL §1): Summen je (Quelle, Item), keine Einzelbuchungen.
@@ -100,24 +101,24 @@ public final class Ledger {
 		return count(s) > 0;
 	}
 
-	public double income(Valuer v, java.util.function.Predicate<Source> on) {
+	public double income(Valuer v, Predicate<Source> on) {
 		double sum = 0;
 		for (Source s : Source.values()) if (!s.cost && on.test(s)) sum += value(s, v);
 		return sum;
 	}
 
-	public double costs(Valuer v, java.util.function.Predicate<Source> on) {
+	public double costs(Valuer v, Predicate<Source> on) {
 		double sum = 0;
 		for (Source s : Source.values()) if (s.cost && on.test(s)) sum += value(s, v);
 		return sum;
 	}
 
-	public double profit(Valuer v, java.util.function.Predicate<Source> on) {
+	public double profit(Valuer v, Predicate<Source> on) {
 		return income(v, on) - costs(v, on);
 	}
 
 	/** Profit pro Stunde über die aktive Zeit; NaN unter 60 s. */
-	public double perHour(Valuer v, java.util.function.Predicate<Source> on) {
+	public double perHour(Valuer v, Predicate<Source> on) {
 		if (activeMs < 60_000) return Double.NaN;
 		return profit(v, on) * 3_600_000d / activeMs;
 	}

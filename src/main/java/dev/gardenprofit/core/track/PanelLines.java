@@ -4,6 +4,7 @@ import dev.gardenprofit.core.price.Valuer;
 import dev.gardenprofit.core.text.Fmt;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** T13: Zeilen des HUD-Panels mit Minecraft-Farbcodes (docs/HUD.md). Leere Zeilen und abgeschaltete Quellen fehlen. */
@@ -94,7 +95,7 @@ public final class PanelLines {
 			}
 			(m.cost ? costs : income).addAll(l.breakdown(m, v));
 		}
-		java.util.Comparator<Ledger.Line> big = java.util.Comparator.comparingDouble((Ledger.Line x) -> -x.coins());
+		Comparator<Ledger.Line> big = Comparator.comparingDouble((Ledger.Line x) -> -x.coins());
 		income.sort(big);
 		costs.sort(big);
 		List<String> out = new ArrayList<>();

@@ -1,7 +1,9 @@
 package dev.gardenprofit.core.crop;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Crops: Item-ID (Bazaar), Enchanted-Form mit Faktor und Werkzeug-Präfixe (aus SkyHanni CropType nachgebaut).
@@ -44,7 +46,7 @@ public enum CropType {
 
 	/** Crop zum Werkzeug (SkyBlock-ID des gehaltenen Items) oder null. Sunflower-Hoe nachts = Moonflower. */
 	/** Gepresste Farming-Items (Compactor/Crafting), zählen wie Crops zu Farming und auch im Inventar. */
-	public static final java.util.Set<String> FARM_ITEMS = java.util.Set.of(
+	public static final Set<String> FARM_ITEMS = Set.of(
 			"enchanted wheat", "enchanted hay bale", "tightly-tied hay bale", "enchanted seeds", "box of seeds",
 			"enchanted carrot", "enchanted golden carrot", "enchanted potato", "enchanted baked potato",
 			"enchanted nether wart", "mutant nether wart", "enchanted pumpkin", "polished pumpkin",
@@ -78,7 +80,7 @@ public enum CropType {
 
 	/** Crop oder gepresstes Farming-Item? */
 	public static boolean isFarmItem(String name) {
-		return name != null && (byLabel(name) != null || FARM_ITEMS.contains(name.toLowerCase(java.util.Locale.ROOT)));
+		return name != null && (byLabel(name) != null || FARM_ITEMS.contains(name.toLowerCase(Locale.ROOT)));
 	}
 
 	/** Anzeigename (wie in Sack-Meldung/Inventar, z. B. „Cocoa Beans“) → Crop, sonst null. */
