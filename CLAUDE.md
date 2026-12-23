@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (23.12.2026, 0.2.39) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.3, **99 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (23.12.2026, 0.2.40) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2 **und** 26.3 (eine Jar für beide), **99 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. **Auf Hypixel noch nicht getestet** → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. Offen: T8 ist drin (Contests, Chat-Block), T9 Greenhouse und T10 Composter (Quellen/Schalter existieren, Erkennung fehlt – braucht Dump).
+- **0.2.40 (Gesamt-Chat SkyBlockUtils, Nutzer: „Ja push“):** Eine Jar für 26.2 und 26.3. Neue Klasse `mc/Keys` schlägt Tasten-/Mauscodes zur Laufzeit nach (26.3 nutzt SDL: Pfeil links 263 → 80, Rechtsklick 1 → 3, `Type.KEYSYM` → `KEYBOARD`). `GardenProfitClient` nimmt `Keys.keyboard()`, `HudEditorScreen` `Keys.MOUSE_RIGHT`/`LEFT`/`RIGHT`/`UP`/`DOWN` (vorher setzte unter 26.3 ein Linksklick aufs Panel Position/Größe zurück, Pfeiltasten taten nichts). Die drei Dateien sind byte-gleich mit `mods/gardenprofit` in `Veloo02/SkyBlockUtils` (keine Konflikte beim Holen). `fabric.mod.json`: `"minecraft": ">=26.2 <26.4"`. Beide Builds grün, Klassen gleich. Im Client nur in der Gesamt-Mod geprüft (Gesamt-Chat), die Einzel-Jar nicht.
 - **0.2.39 (Nutzer: „optimier das“ → Greenhouse automatisch + Code aufräumen):** Greenhouse-Plots werden automatisch gelernt: (1) Plot-Menü offen (Muster `plotMenu` „Configure Plots“, Items `plotItem` „Plot - X“, Lore-Zeile `greenhouseLore` mit „Greenhouse“) ersetzt die Liste (`core/parse/PlotMenuParser`, `GardenTracker.onPlotMenu`); (2) Mutations-Sack-Zugang, während man den ganzen Zeitraum im selben Plot stand → Plot dazu (`Settings.learnGreenhousePlot`, max. 3). Knopf „Add current plot“ in `/gp gh`. Gespeichert über `takeSettingsDirty` im Tick. ❓ Menütitel/Lore ungeprüft → Dump mit offenem Configure-Plots-Menü. Aufräumen: voll qualifizierte Namen → Imports, Imports sortiert, `mostlyGreenhouse` statt doppelter Anteil-Rechnung, `ALWAYS` als `Map.ofEntries` (keine 10-Paare-Grenze mehr). Verhalten sonst unverändert.
 - **0.2.38 (Nutzer: „Greenhouse nach main“):** Greenhouse-Stand aus `claude/greenhouse-tab` (0.2.36/0.2.37) ungetestet nach main übernommen. Dump nach Greenhouse-Ernte (Mutationen) weiter offen.
 - **0.2.37-greenhouse (Branch `claude/greenhouse-tab`, Nutzerwunsch):** `/gp greenhouse` bzw. `/gp gh` (`gui/GreenhouseScreen`): 1–3 Greenhouse-Plots + Namen wie in der Sidebar („4“), zeigt aktuellen Plot. Alles aus Farming/Bountiful/Pests in diesen Plots → GREENHOUSE (`GardenTracker.route`; Sack-Meldungen nach Anteil der Zeit im Plot im Zeitraum, `ghSamples`). Im Plot zählt außerdem jeder Sack und jeder Inventar-Zugang (`ItemFlow.greenhouse`) → Mutationen, deren Sack/Weg noch unbekannt ist (Dump nach Ernte fehlt).
@@ -86,13 +87,15 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 ## Technik (wie BlazeUtils, dort verifiziert)
 | Was | Version |
 |---|---|
-| Minecraft | 26.3 (nicht obfuskiert: Mojang-Namen, keine `mappings`-Zeile, `implementation` statt `modImplementation`) |
+| Minecraft | 26.2 und 26.3 in **einer** Jar, Standard-Build 26.3 (nicht obfuskiert: Mojang-Namen, keine `mappings`-Zeile, `implementation` statt `modImplementation`) |
 | Java | 25 |
 | Fabric Loader | 0.20.1 |
 | Fabric Loom | 1.19-SNAPSHOT, Plugin-ID `net.fabricmc.fabric-loom` |
-| Fabric API | 0.170.0+26.3 |
+| Fabric API | 0.170.0+26.3 (26.2: 0.161.2+26.2) |
 | Gradle | 9.8.2 |
 - HUD-Klasse heißt `GuiGraphicsExtractor`, IDs `Identifier`. Farben ARGB → Alpha `0xFF…` nicht vergessen.
+- **`main` wird von `Veloo02/SkyBlockUtils` (Gesamt-Mod, Gesamt-Chat) per `git subtree` geholt.** Deshalb muss alles auf 26.2 und 26.3 laufen: vor jedem Push gegen beide bauen (`./gradlew build -Pminecraft_version=26.2 -Pfabric_api_version=0.161.2+26.2` und `-Pminecraft_version=26.3 -Pfabric_api_version=0.170.0+26.3`), Klassen beider Jars vergleichen (nur `MANIFEST.MF` darf abweichen).
+- **Nie feste Tasten- oder Mauscodes** (`InputConstants.KEY_*`, `Type.KEYSYM`/`KEYBOARD`, Zahlen, `button() == 1`): immer `mc/Keys`. Fällt beim Bauen nicht auf, da Konstanten eingesetzt werden.
 - Abhängigkeiten: nur Fabric API (+ JUnit 5 für Tests). Kein Kotlin, keine Config-Bibliothek.
 
 ## Hypixel-Regeln (hart)

@@ -7,6 +7,7 @@ import dev.gardenprofit.hud.InventoryPanel;
 import dev.gardenprofit.hud.ProfitPanel;
 import dev.gardenprofit.mc.ChatHook;
 import dev.gardenprofit.mc.GameReader;
+import dev.gardenprofit.mc.Keys;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -44,7 +45,7 @@ public class GardenProfitClient implements ClientModInitializer {
 		GardenProfit.init();
 		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.gardenprofit.menu", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+				"key.gardenprofit.menu", Keys.keyboard(), InputConstants.UNKNOWN.getValue(), category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), ProfitPanel::render);
 		ChatHook.register();
 		InventoryPanel.register();

@@ -3,6 +3,7 @@ package dev.gardenprofit.gui;
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.config.Config;
 import dev.gardenprofit.hud.ProfitPanel;
+import dev.gardenprofit.mc.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,7 +54,7 @@ public class HudEditorScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (!inside(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
 		Config cfg = GardenProfit.config();
-		if (event.button() == 1) {
+		if (event.button() == Keys.MOUSE_RIGHT) {
 			Config def = new Config();
 			cfg.hudX = def.hudX;
 			cfg.hudY = def.hudY;
@@ -92,8 +93,8 @@ public class HudEditorScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
 		Config cfg = GardenProfit.config();
-		int ddx = key == 262 ? 1 : key == 263 ? -1 : 0;
-		int ddy = key == 264 ? 1 : key == 265 ? -1 : 0;
+		int ddx = key == Keys.RIGHT ? 1 : key == Keys.LEFT ? -1 : 0;
+		int ddy = key == Keys.DOWN ? 1 : key == Keys.UP ? -1 : 0;
 		if (ddx != 0 || ddy != 0) {
 			cfg.hudX = Math.max(0, cfg.hudX + ddx);
 			cfg.hudY = Math.max(0, cfg.hudY + ddy);
