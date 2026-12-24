@@ -81,6 +81,11 @@ public class Settings {
 		return true;
 	}
 
+	/** E14: Pest-Cooldown und Spray-Restzeit unten im Panel (Nutzerwunsch 24.12.) */
+	public boolean showTimers = true;
+	/** E15: Gewinn/Verlust neben dem Visitor-Menü (Nutzerwunsch 24.12.) */
+	public boolean showVisitorOffer = true;
+
 	/** E11 */
 	public List<ConsumableWatcher.Tracked> consumables = ConsumableWatcher.defaults();
 

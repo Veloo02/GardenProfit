@@ -71,9 +71,9 @@ public final class ProfitPanel {
 		}
 		int lineH = font.lineHeight + 1;
 		// Haarlinie über dem Summenblock („Profit Per Hour“ steht zuerst) wie unter dem Titel (Nutzerwunsch 20.12.)
-		int sep = -1;
-		for (int i = 1; i < lines.size(); i++) if (lines.get(i).startsWith("§eProfit Per Hour")) sep = i;
-		int h = lineH + 4 + (lines.size() - 1) * lineH + (sep > 1 ? 4 : 0);
+		// und über den Timern (seit 0.2.43)
+		int h = lineH + 4 + (lines.size() - 1) * lineH;
+		for (int i = 1; i < lines.size(); i++) if (PanelLines.startsBlock(lines, i)) h += 4;
 		Minecraft mc = Minecraft.getInstance();
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
 		float s = cfg.hudScale;
@@ -94,7 +94,7 @@ public final class ProfitPanel {
 		int ly = lineH + 4;
 		List<Row> rows = new ArrayList<>();
 		for (int i = 1; i < lines.size(); i++) {
-			if (i == sep && sep > 1) {
+			if (PanelLines.startsBlock(lines, i)) {
 				g.fill(0, ly + 1, w, ly + 2, HAIR);
 				ly += 4;
 			}

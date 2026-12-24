@@ -3,7 +3,7 @@
 	"id": "gardenprofit",
 	"version": "${version}",
 	"name": "GardenProfit",
-	"description": "Garden profit tracker for Hypixel SkyBlock – display only, no automation.",
+	"description": "Garden profit tracker for Hypixel SkyBlock – optional hotkeys, no automation.",
 	"authors": ["Veloo02"],
 	"license": "MIT",
 	"environment": "client",

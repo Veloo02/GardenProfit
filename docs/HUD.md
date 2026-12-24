@@ -23,6 +23,8 @@ Mockup: `mockup-hud.png`.
 | Pro Stunde | `§eProfit Per Hour: §6<Zahl> coins` („–“ unter 60 s aktiver Zeit) | immer |
 | Session | `§eSession Profit: §6<Zahl mit Tausenderpunkten> coins` | immer |
 | Gesamt | `§eTotal Profit: §6<Zahl> coins` | immer |
+| Pest-Cooldown | `§ePest Cooldown: §b3m 29s` (`§aREADY`, `§cMAX PESTS`), Haarlinie darüber, seit 0.2.43 | Tab-Widget „Pests“ an, E14 |
+| Spray | `§eSpray §8(Plant Matter)§7: §b9m` (unter 5 min rot), `§eSpray: §cnone` nur auf einem Plot, seit 0.2.43 | wie oben |
 
 - Werte in den Quellenzeilen kurz (`12.4M`, `820k`, `4.8k`), die drei Summenzeilen ausgeschrieben mit Tausendertrennern – wie im Vorbild. BlazeUtils `core/text/Numbers` + `Fmt` übernehmen.
 - Quellenzeilen zeigen die **Session**. Eine Einstellung „Show rows for: Session / Total“ (Standard Session).

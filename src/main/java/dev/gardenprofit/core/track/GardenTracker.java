@@ -7,6 +7,7 @@ import dev.gardenprofit.core.parse.CropFever;
 import dev.gardenprofit.core.parse.ItemAmount;
 import dev.gardenprofit.core.parse.Patterns;
 import dev.gardenprofit.core.parse.PestParser;
+import dev.gardenprofit.core.parse.PestTabParser;
 import dev.gardenprofit.core.parse.PlotMenuParser;
 import dev.gardenprofit.core.parse.RareCropParser;
 import dev.gardenprofit.core.parse.SackChangeParser;
@@ -516,6 +517,22 @@ public final class GardenTracker {
 		}
 	}
 
+	/** Pests-Widget der Tab-Liste (Cooldown, Spray, befallene Plots). */
+	private PestTabParser.Info pestTab = PestTabParser.Info.EMPTY;
+
+	public PestTabParser.Info pestTab() {
+		return pestTab;
+	}
+
+	public void onPestTab(PestTabParser.Info info) {
+		pestTab = info;
+	}
+
+	/** Angebot des gerade offenen Visitor-Menüs. */
+	public Optional<Offer> openOffer(String title, long now) {
+		return visitors.open(title, now);
+	}
+
 	/** G9: Angebot im Visitor-Menü gesehen. */
 	public void onVisitorOffer(String visitor, Offer offer, long now) {
 		visitors.onOffer(visitor, offer, now);
@@ -540,6 +557,7 @@ public final class GardenTracker {
 		purse.reset();
 		fever.reset();
 		bountiful.clear();
+		pestTab = PestTabParser.Info.EMPTY;
 		inGarden = false;
 	}
 

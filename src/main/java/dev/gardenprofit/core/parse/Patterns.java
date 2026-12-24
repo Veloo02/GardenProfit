@@ -82,6 +82,11 @@ public final class Patterns {
 		DEFAULTS.put("garden", "(?:⏣\\s*)?(?:The Garden|Plot - (?<plot>\\S+(?: \\S+)*?))(?:\\s+(?:[^\\w\\s]\\s?)?x\\d+|\\s+[^\\w\\s].*)?");
 		// Ersatz über die Tab-Liste
 		DEFAULTS.put("tabGarden", "Area: (?:The )?Garden");
+		// Pests-Widget der Tab-Liste (Dumps 20.12.; „Plots:“, „READY“ und „MAX PESTS“ aus SkyHanni)
+		DEFAULTS.put("tabPestsAlive", "Alive: (?<n>\\d+)");
+		DEFAULTS.put("tabPestPlots", "Plots: (?<plots>.+)");
+		DEFAULTS.put("tabPestCooldown", "Cooldown: (?<t>.+)");
+		DEFAULTS.put("tabSpray", "Spray: (?<item>.+?)(?: \\((?<left>[^)]+)\\))?");
 		DEFAULTS.put("brass", "(?:Copper|Brass): (?<brass>[\\d,]+).*");
 	}
 

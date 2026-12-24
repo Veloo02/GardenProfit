@@ -23,6 +23,11 @@ public final class VisitorTracker {
 		seenAt = now;
 	}
 
+	/** Angebot des gerade offenen Visitor-Menüs (wird jede Sekunde neu gelesen), sonst leer. */
+	public Optional<Offer> open(String title, long now) {
+		return offer != null && now - seenAt <= 2_000 && title.equals(visitor) ? Optional.of(offer) : Optional.empty();
+	}
+
 	public Optional<Offer> onAccepted(String name, long now) {
 		if (offer == null || now - seenAt > MAX_AGE_MS) return Optional.empty();
 		boolean nameOk = visitor == null || name == null || visitor.equalsIgnoreCase(name) || visitor.contains(name) || name.contains(visitor);

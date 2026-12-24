@@ -1,6 +1,7 @@
 package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
+import dev.gardenprofit.core.parse.PestTabParser;
 import dev.gardenprofit.core.parse.PlotMenuParser;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
@@ -47,9 +48,11 @@ public final class GameReader {
 		boolean menuOpen = screen instanceof AbstractContainerScreen<?> && !(screen instanceof InventoryScreen);
 
 		if (tick % SIDEBAR_EVERY == 0) {
-			SidebarParser.Info info = SidebarParser.parse(SidebarReader.rawLines(mc), tabLines(mc));
+			List<String> tab = tabLines(mc);
+			SidebarParser.Info info = SidebarParser.parse(SidebarReader.rawLines(mc), tab);
 			PriceService.fast = info.inGarden();
 			t.onSidebar(info, menuOpen, now);
+			t.onPestTab(info.inGarden() ? PestTabParser.parse(tab) : PestTabParser.Info.EMPTY);
 		}
 		if (!t.inGarden()) {
 			t.flow().resetInventory(); // außerhalb Gekauftes/Erhaltenes nicht beim Zurückkommen zählen

@@ -1,4 +1,12 @@
 {
 	"key.category.gardenprofit.main": "GardenProfit",
-	"key.gardenprofit.menu": "Open GardenProfit menu"
+	"key.gardenprofit.menu": "Open GardenProfit menu",
+	"key.gardenprofit.set_spawn": "Set spawn here (/setspawn)",
+	"key.gardenprofit.spawn": "Go to Garden spawn (/warp garden)",
+	"key.gardenprofit.pest_plot": "Teleport to nearest Pest plot",
+	"key.gardenprofit.barn": "Teleport to Barn",
+	"key.gardenprofit.desk": "Open Desk (/desk)",
+	"key.gardenprofit.sacks": "Open Sacks (/sax)",
+	"key.gardenprofit.wardrobe": "Open Wardrobe (/wardrobe)",
+	"key.gardenprofit.pets": "Open Pets (/pet)"
 }

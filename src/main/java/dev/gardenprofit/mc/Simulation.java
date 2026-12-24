@@ -2,6 +2,7 @@ package dev.gardenprofit.mc;
 
 import dev.gardenprofit.GardenProfit;
 import dev.gardenprofit.Messages;
+import dev.gardenprofit.core.parse.PestTabParser;
 import dev.gardenprofit.core.parse.SackChangeParser.Change;
 import dev.gardenprofit.core.parse.SidebarParser;
 import dev.gardenprofit.core.parse.VisitorOfferParser;
@@ -39,6 +40,7 @@ public final class Simulation {
 		t.clearPending();
 		shown = true;
 		PriceService.demo = true;
+		t.onPestTab(new PestTabParser.Info(1, List.of("7"), "3m 29s", "Plant Matter", "9m"));
 		tick = 0;
 		counter = 1_000_000;
 		purse = 50_000_000;

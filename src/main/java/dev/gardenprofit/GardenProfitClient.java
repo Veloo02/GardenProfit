@@ -8,6 +8,7 @@ import dev.gardenprofit.hud.InventoryPanel;
 import dev.gardenprofit.hud.ProfitPanel;
 import dev.gardenprofit.mc.ChatHook;
 import dev.gardenprofit.mc.GameReader;
+import dev.gardenprofit.mc.Hotkeys;
 import dev.gardenprofit.mc.Keys;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.api.ClientModInitializer;
@@ -47,10 +48,12 @@ public class GardenProfitClient implements ClientModInitializer {
 		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.gardenprofit.menu", Keys.keyboard(), InputConstants.UNKNOWN.getValue(), category));
+		Hotkeys.register(category);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), ProfitPanel::render);
 		ChatHook.register();
 		InventoryPanel.register();
 		InventoryPanel.registerComposter();
+		InventoryPanel.registerVisitor();
 		ClientTickEvents.END_CLIENT_TICK.register(GardenProfitClient::onTick);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> GardenProfitCommand.register(dispatcher));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> guard("Join", GardenProfitClient::worldChanged)));
@@ -81,6 +84,7 @@ public class GardenProfitClient implements ClientModInitializer {
 		long now = GardenProfit.now();
 		guard("Simulation", Simulation::tick);
 		if (!Simulation.active()) guard("Reader", () -> GameReader.tick(mc));
+		guard("Hotkeys", () -> Hotkeys.tick(mc));
 		guard("Finnegan", () -> {
 			GardenTracker t = GardenProfit.tracker();
 			t.finnegan().update(GardenProfit.ELECTION.current());

@@ -81,7 +81,7 @@ public final class DumpWriter {
 		b.append("== State ==\ninGarden=").append(t.inGarden()).append(" noCultivating=").append(t.noCultivating())
 				.append(" sackItems=").append(t.flow().known().size()).append(" sackMessages=").append(t.sackMessages())
 				.append(" lastSack=").append(t.lastSackAt() < 0 ? "never" : (GardenProfit.now() - t.lastSackAt()) / 1000 + " s ago")
-				.append(" prices=").append(GardenProfit.PRICES.known()).append(" ").append(GardenProfit.PRICES.lastError()).append('\n');
+				.append(" prices=").append(GardenProfit.PRICES.known()).append(" ").append(GardenProfit.PRICES.lastError()).append('\n').append("plot=").append(t.plot()).append(" pestTab=").append(t.pestTab()).append('\n');
 
 		var f = t.finnegan();
 		b.append("\n== Finnegan ==\nelection=").append(f.election()).append("  loaded: ").append(ago(GardenProfit.ELECTION.lastOkMillis()))

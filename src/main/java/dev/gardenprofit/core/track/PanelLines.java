@@ -1,5 +1,8 @@
 package dev.gardenprofit.core.track;
 
+import dev.gardenprofit.core.parse.ItemAmount;
+import dev.gardenprofit.core.parse.PestTabParser;
+import dev.gardenprofit.core.parse.VisitorOfferParser;
 import dev.gardenprofit.core.price.Valuer;
 import dev.gardenprofit.core.text.Fmt;
 
@@ -69,7 +72,70 @@ public final class PanelLines {
 		out.add("§eProfit Per Hour: §6" + (Double.isNaN(perHour) ? "–" : Fmt.shortNumber(perHour)));
 		out.add("§eSession Profit: §6" + Fmt.shortNumber(profit));
 		if (!simulating) out.add("§eTotal Profit: §6" + Fmt.shortNumber(total.profit(v, st::on) + pendingAll));
+		if (st.showTimers) timers(out, t);
 		return out;
+	}
+
+	private static final String COOLDOWN = "§ePest Cooldown: ", SPRAY = "§eSpray";
+
+	/** Pest-Cooldown und Spray auf dem aktuellen Plot, genau wie Hypixel sie in der Tab-Liste zeigt (Nutzerwunsch 24.12.). */
+	private static void timers(List<String> out, GardenTracker t) {
+		PestTabParser.Info p = t.pestTab();
+		if (p.cooldown() != null) out.add(COOLDOWN + (p.cooldown().equals("READY") ? "§a" : p.cooldown().startsWith("MAX") ? "§c" : "§b") + p.cooldown());
+		if (p.sprayed()) out.add(SPRAY + " §8(" + p.spray() + ")§7: " + (runningOut(p.sprayLeft()) ? "§c" : "§b") + (p.sprayLeft() == null ? "active" : p.sprayLeft()));
+		else if (p.spray() != null && t.plot() != null) out.add(SPRAY + ": §cnone"); // nur auf einem Plot, die Barn sprüht man nicht
+	}
+
+	/** Weniger als 5 Minuten: „4m 10s“, „53s“. */
+	static boolean runningOut(String left) {
+		if (left == null || left.contains("h")) return false;
+		int m = left.indexOf('m');
+		try {
+			return m < 0 || Integer.parseInt(left.substring(0, m).strip()) < 5;
+		} catch (NumberFormatException e) {
+			return false;
+		}
+	}
+
+	/** Beginnt mit Zeile i ein neuer Block (Haarlinie darüber)? Summen und Timer. */
+	public static boolean startsBlock(List<String> lines, int i) {
+		if (i <= 1) return false;
+		return lines.get(i).startsWith("§eProfit Per Hour") || timer(lines.get(i)) && !timer(lines.get(i - 1));
+	}
+
+	private static boolean timer(String line) {
+		return line.startsWith(COOLDOWN) || line.startsWith(SPRAY);
+	}
+
+	/**
+	 * Lohnt sich ein Visitor (Nutzerwunsch 24.12.)? Gleiche Preise wie später im Kassenbuch: Belohnungen zum Verkaufspreis,
+	 * Items zum Instant Buy. „?“ = kein Preis bekannt, zählt 0.
+	 */
+	public static List<String> visitorOffer(String visitor, VisitorOfferParser.Offer offer, Valuer v) {
+		List<Ledger.Line> rewards = new ArrayList<>(), items = new ArrayList<>();
+		double in = 0, out = 0;
+		for (ItemAmount r : offer.rewards()) {
+			double c = r.amount() * v.income(Source.VISITORS, r.item());
+			in += c;
+			rewards.add(new Ledger.Line(Source.VISITORS, r.item(), r.amount(), c, v.known(r.item())));
+		}
+		for (ItemAmount r : offer.required()) {
+			double c = r.amount() * v.cost(r.item());
+			out += c;
+			items.add(new Ledger.Line(Source.VISITOR_ITEMS, r.item(), r.amount(), c, c > 0));
+		}
+		Comparator<Ledger.Line> big = Comparator.comparingDouble((Ledger.Line x) -> -x.coins());
+		rewards.sort(big);
+		items.sort(big);
+		double net = in - out;
+		List<String> l = new ArrayList<>();
+		l.add("§e§l" + visitor);
+		l.add("§eProfit: " + (net < -0.5 ? "§c-" : "§a") + Fmt.shortNumber(Math.abs(net)));
+		l.add("§aRewards: §a" + Fmt.shortNumber(in));
+		lines(l, rewards, v, false, 8);
+		l.add("§cItems: §c-" + Fmt.shortNumber(out));
+		lines(l, items, v, true, 6);
+		return l;
 	}
 
 	/** Rechts in der Titelzeile: aktive Zeit, dazu STOPPED bzw. AFK (wie das Session-Panel in BlazeUtils). */

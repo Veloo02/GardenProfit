@@ -52,7 +52,7 @@ public class SettingsScreen extends Screen {
 		int w = Math.min(170, (width - 24) / 2), gap = 8;
 		int left = width / 2 - w - gap / 2, right = width / 2 + gap / 2;
 		int top = 24, bottom = height - 2 * 22 - 6;
-		int row = Math.max(14, Math.min(22, (bottom - top) / 10));
+		int row = Math.max(14, Math.min(22, (bottom - top) / (c.brassMode == BrassMode.CUSTOM ? 11 : 10))); // rechts: Quellen, 2 Anzeigen, Brass-Feld
 		bh = row - 2;
 		int y = top;
 		button(left, y, w, "Tracker: " + onOff(c.enabled), k -> k.enabled = !k.enabled);
@@ -73,6 +73,9 @@ public class SettingsScreen extends Screen {
 			button(right, ry, w, s.label + ": " + onOff(on), k -> k.sources.put(s, !k.sources.getOrDefault(s, true)));
 			ry += row;
 		}
+		button(right, ry, w, "Pest/Spray timers: " + onOff(c.showTimers), k -> k.showTimers = !k.showTimers);
+		button(right, ry += row, w, "Visitor offer value: " + onOff(c.showVisitorOffer), k -> k.showVisitorOffer = !k.showVisitorOffer);
+		ry += row;
 		if (c.brassMode == BrassMode.CUSTOM) {
 			brassBox = new EditBox(font, right, ry + 1, w, bh - 2, Component.literal("Coins per Brass"));
 			brassBox.setHint(Component.literal("Coins per Brass"));

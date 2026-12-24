@@ -5,6 +5,7 @@ import dev.gardenprofit.config.Config;
 import dev.gardenprofit.config.ConfigManager;
 import dev.gardenprofit.core.parse.Patterns;
 import dev.gardenprofit.core.text.Text;
+import dev.gardenprofit.core.track.GardenTracker;
 import dev.gardenprofit.core.track.PanelLines;
 import dev.gardenprofit.mc.Simulation;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -85,7 +86,7 @@ public final class InventoryPanel {
 					List<String> lines = new ArrayList<>();
 					lines.add("§e§lCheapest Fuel §8(per 1k fuel)");
 					lines.addAll(PanelLines.fuelLines(GardenProfit.tracker().valuer()));
-					fuelBox(g, mc.font, lines, s.width, s.height);
+					box(g, mc.font, lines, s.width, s.height);
 				} catch (Exception e) {
 					if (!errorLogged) {
 						errorLogged = true;
@@ -96,8 +97,29 @@ public final class InventoryPanel {
 		});
 	}
 
+	/** Gewinn/Verlust links neben dem Visitor-Menü (Nutzerwunsch 24.12.). */
+	public static void registerVisitor() {
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) || screen instanceof InventoryScreen) return;
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+				try {
+					if (!GardenProfit.config().showVisitorOffer) return;
+					GardenTracker t = GardenProfit.tracker();
+					String title = Text.clean(s.getTitle().getString());
+					t.openOffer(title, GardenProfit.now()).ifPresent(o ->
+							box(g, mc.font, PanelLines.visitorOffer(title, o, t.valuer()), s.width, s.height));
+				} catch (Exception e) {
+					if (!errorLogged) {
+						errorLogged = true;
+						GardenProfit.LOG.warn("Fehler beim Visitor-Fenster (weitere werden nicht geloggt)", e);
+					}
+				}
+			});
+		});
+	}
+
 	/** Kasten im Panel-Stil links neben dem Menü (Kisten-Menü 176 breit, bis 222 hoch). */
-	private static void fuelBox(GuiGraphicsExtractor g, Font font, List<String> lines, int sw, int sh) {
+	private static void box(GuiGraphicsExtractor g, Font font, List<String> lines, int sw, int sh) {
 		int w = 0;
 		for (String l : lines) w = Math.max(w, font.width(l));
 		int lineH = font.lineHeight + 1, bw = w + 8, bh = lines.size() * lineH + 6;

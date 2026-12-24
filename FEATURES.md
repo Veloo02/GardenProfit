@@ -23,6 +23,9 @@ Prio: **M** = Muss (Meilenstein 1), **S** = Soll (Meilenstein 2), **K** = Kann (
 | T12 | **Session / Pro Stunde / Gesamt** | M | Session-Reset per Knopf; neue Session nach 30 min außerhalb der Garden; Gesamt bleibt |
 | T13 | **HUD-Panel** wie `docs/HUD.md` | M | sieht aus wie `docs/mockup-hud.png`; leere Zeilen versteckt |
 | T15 | **Finnegan** (Nutzerwunsch, seit 0.2.42) | – | Finnegan Mayor/Minister → seine Items in eigener Zeile, sonst zählt alles wie vorher |
+| T16 | **Garden-Hotkeys** (Nutzerwunsch, seit 0.2.43): Set spawn, Garden spawn, nächster Pest-Plot, Barn, Desk, Sacks, Wardrobe, Pets | – | 1 Tastendruck = 1 Befehl, nur in der Garden, unbelegt ausgeliefert |
+| T17 | **Pest-Cooldown + Spray-Restzeit** im Panel (seit 0.2.43) | – | gleiche Werte wie in der Tab-Liste |
+| T18 | **Visitor-Fenster** (seit 0.2.43) | – | links neben dem Visitor-Menü: Belohnung minus Items |
 | T14 | **Speichern** (total/session atomar, alle 60 s + beim Beenden) | M | Spiel beenden, neu starten → Werte da |
 
 ## Einstellungen (eine Seite, mehr nicht)
@@ -41,6 +44,8 @@ Prio: **M** = Muss (Meilenstein 1), **S** = Soll (Meilenstein 2), **K** = Kann (
 | E11 | Tracked consumables (Liste: Item-ID + optional Effektname, + / −) | siehe Q K2 |
 | E12 | Knöpfe: Edit position · Reset session · Reset total (mit Bestätigung) | – |
 | E13 | Spray items: Ignored/Counted – Sprayonator-Köder (Plant Matter, Compost, Jelly, Honey Jar, Dung, Tasty Cheese) zählen 0 beim Profit (Standard: Ignored, seit 0.2.12) | Ignored |
+| E14 | Pest/Spray timers (seit 0.2.43) | an |
+| E15 | Visitor offer value (seit 0.2.43) | an |
 
 Menü öffnen: `/gardenprofit` (Alias `/gp`) und eine Taste (Standard: keine Belegung, damit nichts mit BlazeUtils' **I** kollidiert).
 
