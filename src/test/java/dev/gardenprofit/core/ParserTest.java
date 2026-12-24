@@ -150,7 +150,7 @@ class ParserTest {
 		var o = VisitorOfferParser.parse(List.of("Items Required:", " Wheat x1,280", " Enchanted Potato x4", "", "Rewards:", " +40 Copper",
 				" +2x Gold Essence", " Dedication IV Book x1"));
 		assertEquals(List.of(new ItemAmount("Wheat", 1280), new ItemAmount("Enchanted Potato", 4)), o.required());
-		assertEquals(List.of(new ItemAmount("SKYBLOCK_COPPER", 40), new ItemAmount("Gold Essence", 2), new ItemAmount("ENCHANTMENT_DEDICATION_4", 1)),
+		assertEquals(List.of(new ItemAmount("SKYBLOCK_COPPER", 40), new ItemAmount("ESSENCE_GOLD", 2), new ItemAmount("ENCHANTMENT_DEDICATION_4", 1)),
 				o.rewards());
 	}
 
@@ -172,7 +172,7 @@ class ParserTest {
 		for (String l : lines) assertTrue(p.onChat(l, t += 10).isEmpty());
 		var claim = p.onChat("Some other line", t + 10).orElseThrow();
 		assertEquals(1, claim.contests());
-		assertEquals(List.of(new ItemAmount("Jacob's Ticket", 271), new ItemAmount("ENCHANTMENT_TURBO_CACTI_1", 1),
+		assertEquals(List.of(new ItemAmount("Jacob's Ticket", 271), new ItemAmount("ENCHANTMENT_TURBO_CACTUS_1", 1),
 				new ItemAmount("MEDAL_GOLD", 8), new ItemAmount("Overclocker 3000", 4)), claim.rewards());
 	}
 

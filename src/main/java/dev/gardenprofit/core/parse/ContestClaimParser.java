@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /**
  * G11: Block „FARMING CONTEST REWARDS CLAIMED“ → Belohnungen. Zeilen nach „REWARDS“ werden gesammelt, bis eine Zeile
  * kein Belohnungsformat hat oder 1 s vergeht. Mehrere „»“-Zeilen (Sammel-Abholung) = mehrere Contests, eine Buchung.
- * Bücher: „1x Turbo-Cacti I Book“ → Bazaar-ID {@code ENCHANTMENT_TURBO_CACTI_1} (über {@code ItemIds}). Medaillen als MEDAL_GOLD/SILVER/BRONZE.
+ * Bücher: „1x Turbo-Cacti I Book“ → Bazaar-ID {@code ENCHANTMENT_TURBO_CACTUS_1} (über {@code ItemIds}). Medaillen als MEDAL_GOLD/SILVER/BRONZE.
  */
 public final class ContestClaimParser {
 	public static final long TIMEOUT_MS = 1_000;

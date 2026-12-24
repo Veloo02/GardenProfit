@@ -16,8 +16,9 @@ public final class ItemIds {
 	private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+?)\\s+([0-9]+|[IVXLC]+)\\)$");
 	/** Visitor/Contest-Form: „Turbo-Cacti I Book“, „Dedication IV Book“. */
 	private static final Pattern NAME_BOOK = Pattern.compile("^(.+?)\\s+([0-9]+|[IVX]+) Book$");
-	/** Pest-Drop/Bazaar ohne „Book“: „Pesterminator I“ (Nutzer 20.12.: zum Instant-Sell-Preis). */
-	private static final Pattern BARE_BOOK = Pattern.compile("^(Pesterminator)\\s+([IVX]+)$");
+	/** Ohne „Book“: „Pesterminator I“ (Pest-Drop/Bazaar), „Dedication IV“ (Visitor). Nur Garden-Bücher, Tränke heißen genauso. */
+	private static final Pattern BARE_BOOK = Pattern.compile("^(Pesterminator|Sunset|Crop Fever|Dedication|Cultivating|Replenish|Delicate|Green Thumb|Harvesting|Sunder|Feast|Turbo-\\w+)\\s+([IVX]+)$");
+	private static final Pattern ESSENCE = Pattern.compile("^(\\w+) Essence$");
 	private static final Pattern GEM = Pattern.compile("^(Rough|Flawed|Fine|Flawless|Perfect) ([A-Za-z]+) Gemstone$");
 	private static final Pattern RUNE = Pattern.compile("^(?:◆\\s*)?(.+? Rune)\\s+([0-9]+|[IVX]+)$");
 	private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -29,7 +30,11 @@ public final class ItemIds {
 			Map.entry("bank", "ULTIMATE_BANK"), Map.entry("fatal tempo", "ULTIMATE_FATAL_TEMPO"), Map.entry("inferno", "ULTIMATE_INFERNO"),
 			Map.entry("rend", "ULTIMATE_REND"), Map.entry("flash", "ULTIMATE_FLASH"), Map.entry("refrigerate", "ULTIMATE_REFRIGERATE"),
 			Map.entry("habanero tactics", "ULTIMATE_HABANERO_TACTICS"), Map.entry("bobbin' time", "ULTIMATE_BOBBIN_TIME"),
+			Map.entry("sunset", "ULTIMATE_SUNSET"), Map.entry("crop fever", "ULTIMATE_CROP_FEVER"),
 			Map.entry("the one", "ULTIMATE_THE_ONE"), Map.entry("ultimate wise", "ULTIMATE_WISE"), Map.entry("ultimate jerry", "ULTIMATE_JERRY"));
+
+	/** Bücher, deren Bazaar-ID vom Anzeigenamen abweicht (NEU-REPO). */
+	private static final Map<String, String> ALIAS = Map.of("TURBO_CACTI", "TURBO_CACTUS", "TURBO_COCOA", "TURBO_COCO");
 
 	private ItemIds() {
 	}
@@ -64,7 +69,7 @@ public final class ItemIds {
 		return b + " " + ROMAN[level];
 	}
 
-	/** ID für Bücher („ENCHANTMENT_TURBO_CACTI_1“), Gemstones („FINE_OPAL_GEM“) und Runen („X_RUNE;1“), sonst leer. */
+	/** ID für Bücher („ENCHANTMENT_TURBO_CACTUS_1“), Gemstones („FINE_OPAL_GEM“) und Runen („X_RUNE;1“), sonst leer. */
 	public static Optional<String> guessId(String name) {
 		if (name == null) return Optional.empty();
 		String n = canonical(name);
@@ -76,8 +81,10 @@ public final class ItemIds {
 			if (lvl < 1) return Optional.empty();
 			String ench = b.group(1).strip().toLowerCase(Locale.ROOT);
 			String id = ULTIMATE.getOrDefault(ench, ench.replace("'", "").replace("-", "_").replace(' ', '_').toUpperCase(Locale.ROOT));
-			return Optional.of("ENCHANTMENT_" + id + "_" + lvl);
+			return Optional.of("ENCHANTMENT_" + ALIAS.getOrDefault(id, id) + "_" + lvl);
 		}
+		Matcher e = ESSENCE.matcher(n);
+		if (e.matches()) return Optional.of("ESSENCE_" + e.group(1).toUpperCase(Locale.ROOT));
 		Matcher g = GEM.matcher(n);
 		if (g.matches()) return Optional.of(g.group(1).toUpperCase(Locale.ROOT) + "_" + g.group(2).toUpperCase(Locale.ROOT) + "_GEM");
 		Matcher r = RUNE.matcher(n);

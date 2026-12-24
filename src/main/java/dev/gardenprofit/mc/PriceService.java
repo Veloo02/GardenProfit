@@ -46,6 +46,12 @@ public final class PriceService implements PriceSource {
 	public static final Map<String, String> ID_OVERRIDES = Map.of(
 			"douce pluie de stinky cheese i potion", "POTION_STINKY_CHEESE;1",
 			"harvest harbinger v potion", "POTION_HARVEST_HARBINGER;5",
+			"harvest harbinger v", "POTION_HARVEST_HARBINGER;5",
+			"farming exp boost", "PET_ITEM_FARMING_SKILL_BOOST_EPIC", // gibt es in mehreren Stufen, Visitors geben die epische
+			// Bazaar-ID weicht vom Namen ab (NEU-REPO bazaarstocks); die übrigen Pest-Shards heißen SHARD_<NAME>
+			"field mouse shard", "SHARD_PEST",
+			"beetle shard", "SHARD_CROPEETLE",
+			"earthworm shard", "SHARD_TERMITE",
 			"brass", "SKYBLOCK_COPPER",
 			"copper", "SKYBLOCK_COPPER");
 
@@ -274,7 +280,7 @@ public final class PriceService implements PriceSource {
 		if (id != null) return id;
 		var guess = ItemIds.guessId(canon);
 		if (guess.isPresent() && (quotes.containsKey(guess.get()) || idToName.containsKey(guess.get()))) return guess.get();
-		// Shards: Bazaar-ID „SHARD_<NAME>“, falls die Item-Liste den Namen nicht kennt (❓ per Dump prüfen)
+		// Shards: Bazaar-ID „SHARD_<NAME>“, falls die Item-Liste den Namen nicht kennt (Ausnahmen in ID_OVERRIDES)
 		if (canon.endsWith(" Shard")) {
 			String sid = "SHARD_" + canon.substring(0, canon.length() - 6).strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
 			if (quotes.containsKey(sid)) return sid;
@@ -289,7 +295,7 @@ public final class PriceService implements PriceSource {
 			Map.entry("Mutant Nether Wart", 1_200_000.0), Map.entry("PLANT_MATTER", 1_600.0), Map.entry("Cropie", 26_000.0),
 			Map.entry("Enchanted Melon Slice", 330.0), Map.entry("ENCHANTMENT_GREEN_THUMB_1", 4_200_000.0),
 			Map.entry("Jacob's Ticket", 9_000.0), Map.entry("Flowering Bouquet", 30_000.0), Map.entry("Enchanted Hay Bale", 190_000.0),
-			Map.entry("ENCHANTMENT_TURBO_CACTI_1", 18_000.0), Map.entry("Overclocker 3000", 350_000.0), Map.entry("JACOBS_TICKET", 9_000.0), Map.entry("POTION_STINKY_CHEESE;1", 745_000.0), Map.entry("Beady Eyes", 40_000.0),
+			Map.entry("ENCHANTMENT_TURBO_CACTUS_1", 18_000.0), Map.entry("Overclocker 3000", 350_000.0), Map.entry("JACOBS_TICKET", 9_000.0), Map.entry("POTION_STINKY_CHEESE;1", 745_000.0), Map.entry("Beady Eyes", 40_000.0),
 			Map.entry("ENCHANTMENT_FEAST_1", 500_000.0), Map.entry("Cane Knot", 60_000.0));
 	public static volatile boolean demo;
 

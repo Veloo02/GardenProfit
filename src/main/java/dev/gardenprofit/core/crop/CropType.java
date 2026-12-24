@@ -7,7 +7,7 @@ import java.util.Set;
 
 /**
  * Crops: Item-ID (Bazaar), Enchanted-Form mit Faktor und Werkzeug-Präfixe (aus SkyHanni CropType nachgebaut).
- * Enchanted-IDs von Sunflower/Moonflower/Wild Rose ❓ (fehlt die ID am Bazaar, zählt einfach die Basis-Crop).
+ * Alle IDs und der Faktor 160 sind mit den Rezepten im NEU-REPO abgeglichen (22.12.2026).
  */
 public enum CropType {
 	// Enchanted Wheat = 160 Wheat (Hay Bale als Bezug war falsch: Wheat wurde mit ~48 statt ~2,5 Coins bewertet, Dump 20.12.)
@@ -66,7 +66,8 @@ public enum CropType {
 			Map.entry("enchanted golden carrot", "enchanted carrot"),
 			Map.entry("mutant nether wart", "enchanted nether wart"),
 			Map.entry("polished pumpkin", "enchanted pumpkin"),
-			Map.entry("enchanted melon block", "enchanted melon slice"),
+			Map.entry("enchanted melon", "enchanted melon slice"), // der Block heißt im Spiel nur „Enchanted Melon“
+			Map.entry("enchanted hay bale", "enchanted wheat"),
 			Map.entry("enchanted cookie", "enchanted cocoa beans"),
 			Map.entry("enchanted sugar cane", "enchanted sugar"),
 			Map.entry("enchanted cactus", "enchanted cactus green"),
@@ -78,6 +79,11 @@ public enum CropType {
 			Map.entry("tightly-tied hay bale", "enchanted hay bale"),
 			Map.entry("box of seeds", "enchanted seeds"));
 
+	/** So viele der Zutat stecken in einem Stück der zweiten Pressstufe. */
+	public static int secondTierFactor(String name) {
+		return name.equals("tightly-tied hay bale") ? 144 : 160;
+	}
+
 	/** Crop oder gepresstes Farming-Item? */
 	public static boolean isFarmItem(String name) {
 		return name != null && (byLabel(name) != null || FARM_ITEMS.contains(name.toLowerCase(Locale.ROOT)));
@@ -86,6 +92,7 @@ public enum CropType {
 	/** Anzeigename (wie in Sack-Meldung/Inventar, z. B. „Cocoa Beans“) → Crop, sonst null. */
 	public static CropType byLabel(String name) {
 		if (name == null) return null;
+		if (name.equalsIgnoreCase("Melon Slice")) return MELON; // so heißt sie in Sack und Inventar
 		for (CropType c : values()) if (c.label.equalsIgnoreCase(name)) return c;
 		return null;
 	}

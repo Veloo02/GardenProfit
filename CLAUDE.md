@@ -5,10 +5,11 @@ Ein clientseitiger Fabric-Mod für **Hypixel SkyBlock**: **ein** Profit-Tracker 
 **Eigenständiges Projekt mit eigenem Repo** (`Veloo02/GardenProfit`, eigene Mod-ID `gardenprofit`, eigene Jar). Kein Teil von BlazeUtils, keine Abhängigkeit davon. Beide Mods können nur gleichzeitig im `mods`-Ordner liegen.
 - **Im BlazeUtils-Repo nie etwas ändern, committen oder pushen.** Es dient nur als Vorlage zum Abschauen/Kopieren (gleicher Besitzer), siehe `docs/WIEDERVERWENDEN.md`. Bei Bedarf schreibgeschützt in einen Nebenordner außerhalb dieses Repos klonen.
 
-## Stand (24.12.2026, 0.2.43) – ZUERST LESEN
-- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2 **und** 26.3 (eine Jar für beide), **123 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
+## Stand (24.12.2026, 0.2.44) – ZUERST LESEN
+- **Meilenstein 1 gebaut**, Build grün gegen echtes MC 26.2 **und** 26.3 (eine Jar für beide), **132 JUnit-Tests grün** (`src/test/java/dev/gardenprofit/core/`).
 - Im Dev-Client (Einzelspieler) geprüft: Mod lädt, `/gp sim` füllt das Panel (sieht aus wie `docs/mockup-hud.png`), Einstellungsseite, Breakdown-Seite, Speichern. Der Nutzer testet auf Hypixel und schickt Dumps → Dump-Plan in `docs/HYPIXEL-SIGNALE.md`.
 - Umgesetzt: T1–T7, T11–T14, E1–E12, B1–B5, X1–X5. T8 Contests (Chat-Block), T9 Greenhouse (seit 0.2.36) und T10 Composter (seit 0.2.25) sind drin, die mit ❓ markierten Spieltexte brauchen noch Dumps.
+- **0.2.44 (Nutzer: „weiter arbeiten“ → offene ❓ mit NEU-REPO und SkyHanni vom 22.12. abgeglichen, nichts davon vom Nutzer gemeldet):** Preise 0 behoben: Field Mouse/Beetle/Earthworm Shard (`PriceService.ID_OVERRIDES`), Turbo-Cacti/Turbo-Cocoa (`ItemIds.ALIAS`), Essence, „Dedication IV“ ohne „Book“. Visitor-Lore: Herz bei Charmed Visitors („+150 Brass ❤“ zählte 0), nach den Belohnungen kommen Hinweise („Missing items!“ …) → nicht mehr als Belohnung. Melon: heißt in Sack/Inventar „Melon Slice“ (`CropType.byLabel`), der Block nur „Enchanted Melon“; zweite Pressstufe jetzt mengengenau (`ItemFlow.without`) und mit Hay Bale. Supercraft eines Stücks ohne „x1“. Sunset-Buch (Lunar Moth) zählt wie Pesterminator beim Bazaar-Verkauf, beide haben keine Drop-Zeile. Bestätigt: Mutations Sack, „Greenhouse Plot“, Composter/Craft Item, alle Crop-IDs und Faktor 160. Gegenprobe: alle 9 Dumps (2.121 Zeilen) durch alten und neuen `core/` geschickt → gleiche Buchungen. Tests `GameDataTest`.
 - **0.2.43 (Nutzerwunsch: „mehr garden features so hotkeys“, per Rückfrage ausgewählt):** (1) **Garden-Hotkeys** `mc/Hotkeys`: Set spawn, Garden spawn, nächster Pest-Plot, Barn, Desk, Sacks, Wardrobe, Pets. Einzige Stelle, die an Hypixel sendet, siehe Hypixel-Regel 1. Unbelegt, Controls → GardenProfit. `core/track/HotkeyGate`: Halten zählt einmal, 1 s Sperre. Pest-Plot aus der Tab-Liste (`Plots:`), nächster nach Raster `GardenPlots`. `/wardrobe` nicht belegt gefunden (❓), Rest aus SkyHanni. (2) **Timer** unten im Panel: Pest-Cooldown und Spray des aktuellen Plots, unverändert aus der Tab-Liste (`PestTabParser`, E14). (3) **Visitor-Fenster** links neben dem Visitor-Menü: Belohnung minus Items (`PanelLines.visitorOffer`, E15). G24 bestätigt: Lore „Greenhouse Plot“ im Menü „Configure Plots“ (SkyHanni).
 - **0.2.42 (Nutzerwunsch: „Finnegan detector … jedes item event etc“):** Eigene Zeile „Finnegan (n kernels)“ (`Source.FINNEGAN`, Schalter auf der Einstellungsseite), Logik in `core/track/Finnegan`. Mayor/Minister aus der Election-API (`mc/ElectionService`, alle 10 min im Preis-Thread; hier gesperrt → ❓ im Dump `== Finnegan ==` prüfen). Entscheidend ist der **Perk**: Grand Feast → 13 Feast-Crops + Feast Flask, Blooming Business → Fine Flour. Ohne API/bei Jerry gilt die Kernel-Zeile oder das Menü „Grand Feast“ 6 h als Beweis. Ist Finnegan nicht im Amt, zählt alles wie vorher (Harvest Feast → Farming). Kernel (Muster `kernelGain`) = Feast I ÷ 25 (`Valuer.kernel`, wie Brass über Green Thumb; vom Nutzer am 23.12. bestätigt). Belohnungen aus Teds Menü (`feastMenu`, `MenuKind.FEAST`) zählen, Carnival Tickets nicht. Finn's Focaccia = Consumable für 50 Kernels. Pest Eradicator, GOATed und +10 % Brass brauchen nichts Eigenes (mehr Pests, Medaillen, Brass stehen schon in deren Zeilen). Quellen: NEU-REPO und SkyHanni vom 22.12. (nur gelesen). Offen: Kernels aus Feast-Milestones (Chatzeile unbekannt → Dump).
 - **0.2.41 (Nutzer: „weiter fixen“, beim Durchsehen gefunden, nicht vom Nutzer gemeldet):** Verschieben im **eigenen** Inventar zählte als neuer Drop, weil der Stapel am Mauszeiger nicht mitgezählt wurde (überall bei `ItemFlow.ALWAYS`/gelernten Sack-Items, im Greenhouse bei **jedem** Item; ebenso Rüstung ausziehen). `GameReader` zählt jetzt alles am Spieler (`inventoryMenu` ab Slot 1: 2×2-Feld, Rüstung, Inventar, Offhand, dazu `getCarried()`). Weggeworfen und in 40 s wieder aufgehoben = kein Drop (`transferred` auch bei Inventar-Zugängen). Neue Mutation erst Inventar, dann Sack → nur noch einmal. Greenhouse: Schätzung aus dem Werkzeug-Zähler steht bei Greenhouse statt Farming (`GardenTracker.pending`), die Lern-Meldung zählt schon als Greenhouse, mehr als 3 Treffer im Plot-Menü → ignoriert, Plot-Liste behält 3 Plätze (Absturz in `/gp gh` möglich). Mit echten Mausklicks im Client geprüft (Fabric Client-Gametest in einer Kopie, 26.2 und 26.3): alt bucht Diamanten/Overclocker/Helm/Hacke, neu nichts; HUD-Editor (Ziehen, Pfeile, Rechtsklick) und Texteingabe gehen.
@@ -118,15 +119,17 @@ dev.gardenprofit
 ├── core/                  REINES JAVA + JUnit
 │   ├── text/              Text, Numbers, Fmt (aus BlazeUtils)
 │   ├── crop/              CropType (Werkzeug → Crop → Item-ID, Basis-Drops)
-│   ├── parse/             PestParser, SprayParser, RareCropParser, VisitorOfferParser,
-│   │                      ContestClaimParser, SackChangeParser, BuffParser, SidebarParser
-│   ├── track/             Ledger, Source, Entry, ActiveClock, SessionManager,
-│   │                      FarmingCounter, BountifulMatcher, PurseWatcher, ConsumableWatcher
-│   └── price/             Prices (Interface), PricePick, BrassValue
-├── mc/                    Minecraft lesen: ChatHook, SidebarReader, TabReader, MenuReader,
-│                          HeldItemReader, InventoryWatcher, PriceService, DumpWriter, Simulation
-├── hud/                   ProfitPanel (zeichnet), HudEditorScreen
-├── gui/                   SettingsScreen (eine Seite)
+│   ├── parse/             Patterns (alle Spieltexte), PestParser, PestTabParser, SprayParser, RareCropParser,
+│   │                      VisitorOfferParser, ContestClaimParser, SackChangeParser, SidebarParser,
+│   │                      PlotMenuParser, CropFever, ChatLines
+│   ├── track/             GardenTracker (zentral), ItemFlow (Sacks + Inventar), Ledger, Source, Settings, PanelLines,
+│   │                      SessionManager, ActiveClock, FarmingCounter, BountifulMatcher, PurseWatcher,
+│   │                      ConsumableWatcher, VisitorTracker, Finnegan, GardenPlots, HotkeyGate
+│   └── price/             Valuer (Bewertung), PriceSource (Interface), PricePick, Quote, ItemIds, PriceMode, BrassMode
+├── mc/                    Minecraft lesen: GameReader (jeden Tick), ChatHook, SidebarReader, ItemData, Texts, Keys;
+│                          Hotkeys, PriceService, ElectionService, DumpWriter, Simulation
+├── hud/                   ProfitPanel (zeichnet), InventoryPanel (Inventar, Composter- und Visitor-Fenster)
+├── gui/                   SettingsScreen (eine Seite), HudEditorScreen, BreakdownScreen, ConsumablesScreen, GreenhouseScreen
 ├── config/                Config, ConfigManager, LedgerStore
 └── command/               GardenProfitCommand (/gardenprofit, /gp)
 ```

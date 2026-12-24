@@ -132,6 +132,7 @@ public final class Valuer {
 			case MEDAL_BRONZE -> "Bronze medal";
 			default -> {
 				String n = source.displayName(key);
+				if (n.equals(key) && key.startsWith("ESSENCE_")) yield key.charAt(8) + key.substring(9).toLowerCase(Locale.ROOT) + " Essence";
 				yield n.equals(key) && key.startsWith("ENCHANTMENT_") ? bookDisplay(key) : n;
 			}
 		};

@@ -28,7 +28,7 @@ public final class VisitorOfferParser {
 	private static final Pattern AMOUNT_X_NAME = Pattern.compile("\\+?(?<amount>[\\d,.]+[kKmM]?)x? (?<item>.+)");
 	/** Belohnungen ohne Coin-Wert (Endungen, klein). */
 	private static final List<String> WORTHLESS = List.of("farming xp", "farming experience", "garden experience", "garden xp",
-			"bits", "powder", "sowdust", "skyblock xp", "carnival ticket");
+			"bits", "powder", "pelts", "sowdust", "skyblock xp", "carnival ticket");
 
 	private VisitorOfferParser() {
 	}
@@ -43,8 +43,9 @@ public final class VisitorOfferParser {
 	public static Offer parse(List<String> lore) {
 		List<ItemAmount> required = new ArrayList<>(), rewards = new ArrayList<>();
 		List<ItemAmount> target = null;
+		boolean rewardSeen = false;
 		for (String raw : lore) {
-			String l = Text.clean(raw);
+			String l = Text.clean(raw).replaceAll("\\s*❤$", ""); // Herz = Visitor ist charmed
 			if (l.startsWith("Items Required")) {
 				target = required;
 				continue;
@@ -54,10 +55,12 @@ public final class VisitorOfferParser {
 				continue;
 			}
 			if (l.isEmpty()) {
+				if (rewardSeen) break; // danach nur noch Hinweise („Missing items!“, „This visitor accepts any quantity of …“)
 				continue;
 			}
 			if (l.startsWith("Click to") || l.startsWith("Right-click") || l.startsWith("Left-click")) break;
 			if (target == null) continue;
+			rewardSeen |= target == rewards;
 			ItemAmount ia = target == required ? requiredLine(l) : rewardLine(l);
 			if (ia != null) target.add(ia);
 		}

@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Greenhouse-Plots aus dem Plot-Menü (Desk → „Configure Plots“) lesen: Items „Plot - 4“, deren Lore
- * eine Greenhouse-Zeile hat. ❓ Titel und Lore-Wortlaut ungeprüft → Muster in config.json änderbar, Dump.
+ * die Zeile „Greenhouse Plot“ hat (Wortlaut aus SkyHanni).
  */
 public final class PlotMenuParser {
 	private PlotMenuParser() {

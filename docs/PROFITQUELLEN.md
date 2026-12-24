@@ -13,7 +13,7 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 | Q4 | **Pests** | Sack-Zugänge (Garden/Vinyl Sack, bzw. von Chat G1/G2 zugeordnet) + Inventar; Chat-Fallback nach 45 s; Kills aus G1; Pest-Coins (G3) | Bazaar bzw. Coins | Muss |
 | Q5 | **Visitors** | Menü „Accept Offer“ lesen (G9) + Chat `OFFER ACCEPTED` (G10) | Belohnungen − verlangte Items | Muss |
 | Q6 | **Contests** | Chat-Block `FARMING CONTEST REWARDS CLAIMED` (G11) | Tickets/Bücher/Overclocker Bazaar, Medaillen umgerechnet | Soll |
-| Q7 | **Greenhouse** | Sack-Meldung mit „Mutations Sack“ + Crops, während man im Greenhouse ist (G12, G18) ❓ | Bazaar | Soll |
+| Q7 | **Greenhouse** | Sack-Meldung mit „Mutations Sack“ + Crops, während man im Greenhouse ist (G12, G18) | Bazaar | Soll |
 | Q8 | **Composter** | Composter-Menü: „Compost Available“ fällt nach Abholen (G17) | Compost-Preis − eingefüllte Items | Kann |
 | K1 | **Sprays** (Kosten) | Chat `SPRAYONATOR! You sprayed …` (G4) | Preis des Köders × Anzahl | Muss |
 | K2 | **Consumables** (Kosten): Tränke, Repellent, Rosewater Flask … | Item verschwindet aus dem eigenen Inventar ohne offenes Menü (G21) + `BUFF!`-Zeile (G13) | gemerkter Kaufpreis, sonst Marktpreis | Muss |
@@ -56,7 +56,8 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
 - **Seltene Drops:** `§6§lRARE DROP! §9Mutant Nether Wart §8x9 §e(§e+134\uE02B)` (Overbloom-Symbol) bzw. `PET DROP! …` – nur mit der Overbloom-Klammer `(+…)` oder `(Cocoaleech)`, damit Slayer-/Kampf-Drops nicht mitzählen (G2). Vinyls, Clipped Wings, Beady Eyes, Mantid Claw, Dung Dye, Pets usw. **Vinyls immer NPC: fest 50k pro Stück** (`Valuer.VINYL_NPC`, seit 0.2.7). Slug-Pet fest 250k (nur Common, seit 0.2.10). **Pesterminator-Buch** zählt erst beim Verkauf: `[Bazaar] Sold 1x Pesterminator I for 3,373 coins!` → Pests zum echten Erlös (`Ledger.sold`, Muster `bazaarSold`/`soldOnSale`, seit 0.2.31), Drop/Inventar zählt nicht.
 - **Pest-Coins:** Purse-Zuwachs zwischen 1.000 und 10.000 innerhalb von 2 s nach einem Kill, ohne offenes Menü (G3, SkyHanni-Logik).
 - **Bits** (5 × Bits-Multiplikator pro Kill, nur mit Booster Cookie): **nicht** zählen – Bits sind keine Coins. Bewusst weggelassen, hält es einfach.
-- **Shards** aus Pests (Hunting/Charm): ❓ später, nur wenn Nutzer es will.
+- **Shards** aus Pests (seit 0.2.35, Chat `CHARM! …`): Bazaar-ID `SHARD_<NAME>`, außer Field Mouse → `SHARD_PEST`, Beetle → `SHARD_CROPEETLE`, Earthworm → `SHARD_TERMITE` (NEU-REPO, seit 0.2.44).
+- **Pest-Bücher** Pesterminator (Beetle) und Sunset (Lunar Moth): keine Chatzeile beim Drop, zählen beim Bazaar-Verkauf zum echten Erlös (0.2.31/0.2.44).
 - Pest-Währung für Pesthunter Phillip: kein Coin-Wert, ignorieren.
 
 ## Q5 Visitors
@@ -96,12 +97,12 @@ Grundsatz: **jede Einnahme hat genau eine Quelle**, damit nichts doppelt zählt.
       Overclocker 3000 x4
   ```
   Zeilen nach `REWARDS` sammeln, bis eine Zeile ohne 4 Leerzeichen Einzug kommt oder 1 s vergeht.
-- **Bewertung:** Jacob's Ticket (`JACOBS_TICKET`, Bazaar), Turbo-Bücher (`TURBO_<CROP>;1` ❓ IDs), Overclocker 3000 (`OVERCLOCKER_3000`). Carnival Ticket, Bits: 0.
+- **Bewertung:** Jacob's Ticket (`JACOBS_TICKET`, Bazaar), Turbo-Bücher (`ENCHANTMENT_TURBO_<CROP>_1`; „Turbo-Cacti“ → `CACTUS`, „Turbo-Cocoa“ → `COCO`), Overclocker 3000 (`OVERCLOCKER_3000`). Carnival Ticket, Bits: 0.
 - **Medaillen** sind keine Items (nur Anita-Währung) und lassen sich **nicht** in Coins oder Tickets zurücktauschen. Bei Anita kann man Medaillen mit Tickets kaufen (laut Wiki-Tabelle 2 Tickets = Bronze, 4 = Silber, 16 = Gold; umtauschen 2 Bronze → 1 Silber, 4 Silber → 1 Gold; ❓ im Anita-Menü prüfen, seit 0.24 geändert). Wert = was die Medaille in Tickets kosten würde × Ticketpreis („Wiederbeschaffungswert“). Schalter „Count medals“ (Standard **aus**, weil es kein echtes Geld ist; Nutzer fragen). **Seit 0.2.20 (Nutzer):** Wert = Gold-Gegenwert (2 Bronze = 1 Silber, 4 Silber = 1 Gold) × Bazaar-Preis „Mechamind Chip“ (`MECHAMIND_GARDEN_CHIP`, 1 Gold = 1 Chip bei Anita; Name korrigiert in 0.2.32).
 - Die Crops, die man im Contest farmt, laufen ganz normal über Q1.
 
-## Q7 Greenhouse ❓ (braucht Dump)
-- Ernte im Greenhouse landet in Sacks/Inventar. Mutationen haben eigene Item-IDs (z. B. `DUSTGRAIN`, `ASHWREATH`) und einen eigenen **Mutations Sack**; Mutationen werden laut Coflnet-Guide auf dem Bazaar gehandelt.
+## Q7 Greenhouse (Sack-Name und Plot-Menü bestätigt, Dump nach einer Ernte fehlt noch)
+- Ernte im Greenhouse landet in Sacks/Inventar. Mutationen haben eigene Item-IDs (z. B. `DUSTGRAIN`, `ASHWREATH`) und einen eigenen **Mutations Sack** (40 Pflanzen laut NEU-REPO `constants/sacks.json`); Mutationen werden laut Coflnet-Guide auf dem Bazaar gehandelt.
 - **Plan:** Sack-Meldungen (G12) auswerten:
   - Zeilen mit Sack „Mutations Sack“ → immer Greenhouse.
   - Crop-Zeilen (Agronomy Sack) nur, wenn man sich in den 30 s davor im Greenhouse-Plot aufgehalten hat **und** der Q1-Zähler in der Zeit nicht stieg (sonst wären es Farming-Crops).

@@ -52,7 +52,7 @@ Es gibt **zwei** Ledger-Objekte: `session` und `total`. Jede Buchung geht in bei
 - Einstellung „Price source“ (gilt für Einnahmen): `Sell Offer` (Standard) / `Instant Sell` / `NPC`. Fällt eine Art aus → nächste (Sell Offer → Instant Sell → Lowest BIN → NPC → 0).
 - Kosten: gemerkter echter Kaufpreis (nur Consumables, `PROFITQUELLEN.md` K2) → `Instant Buy` → `Lowest BIN` → 0.
 - Brass: Einstellung „Brass value“ – Auto (Green-Thumb-I-Preis ÷ 1500), Custom (fester Wert), Off (0).
-- Medaille (nur wenn „Count medals“ an): Ticket-Gegenwert Gold 16, Silber 4, Bronze 2 (❓ im Anita-Menü prüfen) × `JACOBS_TICKET`-Preis.
+- Medaille (nur wenn „Count medals“ an): Gold-Gegenwert (2 Bronze = 1 Silber, 4 Silber = 1 Gold) × Bazaar-Preis des Mechamind Chip (seit 0.2.20).
 - Unbekannter Preis → Wert 0, Item in `/gardenprofit breakdown` mit „?“ markieren, nie den Profit mit NaN kaputtmachen.
 
 ## 5. Speichern

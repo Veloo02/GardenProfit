@@ -8,6 +8,7 @@ import dev.gardenprofit.core.parse.SackChangeParser;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -206,7 +207,7 @@ public final class ItemFlow {
 	 * G12. @param active in der Garden (oder gerade erst verlassen) – sonst nur lernen
 	 * @param windowMs Zeitraum der Meldung („Last 28s.“)
 	 */
-	/** Im Greenhouse-Plot: jeder Sack und jeder Inventar-Zugang zählt (Mutationen, Sack-Name ❓, Nutzerwunsch 20.12.). */
+	/** Im Greenhouse-Plot: jeder Sack und jeder Inventar-Zugang zählt (Mutationen, Nutzerwunsch 20.12.). */
 	public boolean greenhouse;
 
 	private boolean trackedSack(String sack) {
@@ -228,26 +229,28 @@ public final class ItemFlow {
 		// Zweite Pressstufe im Sack (+2 Enchanted Baked Potato, -320 Enchanted Potato): reines Umwandeln von schon
 		// gezählten Items → beide Zeilen auslassen (sonst Minus bei Farming und Plus mit falscher Quelle). Nicht beim Supercraft.
 		boolean craftedNow = supercraftAt >= now - windowMs - 5_000;
-		Set<String> converted = new HashSet<>();
+		// Nur so viel auslassen, wie die Zutat hergibt: echte Drops derselben Sorte bleiben.
+		Map<String, Long> skipPlus = new HashMap<>(), skipMinus = new HashMap<>();
 		if (!craftedNow) {
-			Set<String> plus = new HashSet<>(), minus = new HashSet<>();
+			Map<String, Long> plus = new HashMap<>(), minus = new HashMap<>();
 			for (Change c : changes) {
-				if (!trackedSack(c.sack())) continue;
-				(c.delta() > 0 ? plus : minus).add(norm(c.item()));
+				if (trackedSack(c.sack())) (c.delta() > 0 ? plus : minus).merge(norm(c.item()), Math.abs(c.delta()), Long::sum);
 			}
-			for (String p : plus) {
+			plus.forEach((p, made) -> {
 				String from = CropType.SECOND_TIER.get(p);
-				if (from != null && minus.contains(from)) {
-					converted.add(p + "+");
-					converted.add(from + "-");
-				}
-			}
+				int factor = CropType.secondTierFactor(p);
+				long pressed = from == null ? 0 : Math.min(made, minus.getOrDefault(from, 0L) / factor);
+				if (pressed <= 0) return;
+				skipPlus.put(p, pressed);
+				skipMinus.merge(from, pressed * factor, Long::sum);
+			});
 		}
-		for (Change c : changes) {
-			if (!trackedSack(c.sack())) continue;
-			known.put(norm(c.item()), c.sack());
-			if (converted.contains(norm(c.item()) + (c.delta() > 0 ? "+" : "-"))) continue;
+		for (Change change : changes) {
+			if (!trackedSack(change.sack())) continue;
+			known.put(norm(change.item()), change.sack());
 			if (!active) continue;
+			Change c = without(change, change.delta() > 0 ? skipPlus : skipMinus);
+			if (c.delta() == 0) continue;
 			if (c.delta() < 0) {
 				// Sack presst selbst (-640 Wheat, +4 Enchanted Wheat) bzw. /gfs ins Inventar → Minus verrechnen
 				long loss = c.delta();
@@ -289,6 +292,14 @@ public final class ItemFlow {
 			long n = c.delta() - take(transferred, c.item(), c.delta(), now);
 			if (n > 0) gain(c.item(), n, defaultSource(c.item(), c.sack()), now);
 		}
+	}
+
+	/** Umgewandelte Menge aus der Zeile herausnehmen (und aus {@code skip} streichen). */
+	private static Change without(Change c, Map<String, Long> skip) {
+		long cut = Math.min(Math.abs(c.delta()), skip.getOrDefault(norm(c.item()), 0L));
+		if (cut == 0) return c;
+		skip.merge(norm(c.item()), -cut, Long::sum);
+		return new Change(c.item(), c.delta() - Long.signum(c.delta()) * cut, c.sack());
 	}
 
 	/**
@@ -477,6 +488,7 @@ public final class ItemFlow {
 			case "ENCHANTED_COCOA_BEANS" -> "ENCHANTED_COCOA";
 			case "ENCHANTED_NETHER_WART" -> "ENCHANTED_NETHER_STALK";
 			case "ENCHANTED_MELON_SLICE" -> "ENCHANTED_MELON";
+			case "ENCHANTED_MELON" -> ""; // der Block, zweite Stufe
 			default -> id;
 		};
 		for (CropType c : CropType.values()) if (id.equals(c.enchantedId)) return c;
@@ -485,7 +497,6 @@ public final class ItemFlow {
 
 	/** Roh-Crop aus der Sack-Zeile („Wheat“, „Melon Slice“) oder null. */
 	static CropType rawCrop(String item) {
-		if ("Melon Slice".equalsIgnoreCase(item)) return CropType.MELON;
 		return CropType.byLabel(item);
 	}
 

@@ -15,7 +15,7 @@ class ItemIdsTest {
 		assertEquals("Enchanted Book (Fire Aspect III)", ItemIds.canonical("Enchanted Book (Fire Aspect 3)"));
 		assertEquals(Optional.of("ENCHANTMENT_FIRE_ASPECT_3"), ItemIds.guessId("Enchanted Book (Fire Aspect 3)"));
 		assertEquals(Optional.of("ENCHANTMENT_ULTIMATE_REITERATE_1"), ItemIds.guessId("Enchanted Book (Duplex I)"));
-		assertEquals(Optional.of("ENCHANTMENT_TURBO_CACTI_1"), ItemIds.guessId("Turbo-Cacti I Book"));
+		assertEquals(Optional.of("ENCHANTMENT_TURBO_CACTUS_1"), ItemIds.guessId("Turbo-Cacti I Book"));
 		assertEquals(Optional.of("ENCHANTMENT_DEDICATION_4"), ItemIds.guessId("Dedication IV Book"));
 		assertEquals(Optional.of("ENCHANTMENT_GREEN_THUMB_1"), ItemIds.guessId("Enchanted Book (Green Thumb I)"));
 	}

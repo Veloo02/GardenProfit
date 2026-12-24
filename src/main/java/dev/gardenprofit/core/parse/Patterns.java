@@ -44,9 +44,9 @@ public final class Patterns {
 		// Sacks, deren Zugänge zählen (Nutzer 20.12.: alles Wichtige liegt in Agronomy-, Vinyl- und Garden-Sack)
 		// Hypixel schreibt „(Agronomy Sack, Agronomy Sack)“ bzw. „(Enchanted Agronomy Sack)“ – geprüft wird jeder Teil
 		DEFAULTS.put("trackedSack", "(?:Enchanted )?(?:Agronomy|Vinyl|Garden|Mutations?) Sack");
-		// Greenhouse-Ernte (Mutationen) landet im Mutations Sack (PROFITQUELLEN Q7, ❓ Name per Dump prüfen)
+		// Greenhouse-Ernte (Mutationen) landet im Mutations Sack (PROFITQUELLEN Q7, 40 Pflanzen laut NEU-REPO)
 		DEFAULTS.put("greenhouseSack", "(?:Enchanted )?Mutations? Sack");
-		// Plot-Menü (Desk → Configure Plots): Greenhouse-Plots automatisch übernehmen (❓ Wortlaut per Dump prüfen)
+		// Plot-Menü (Desk → Configure Plots): Greenhouse-Plots automatisch übernehmen (Lore „Greenhouse Plot“, SkyHanni)
 		DEFAULTS.put("plotMenu", "Configure Plots|.*Plots?");
 		DEFAULTS.put("plotItem", "Plot - (?<plot>.+)");
 		DEFAULTS.put("greenhouseLore", "(?i)(?:.*\\W)?greenhouse(?:\\W.*)?");
@@ -61,7 +61,7 @@ public final class Patterns {
 		DEFAULTS.put("feastMenu", "(?:Harvest|(?<grand>Grand)) Feast");
 		// Dump 20.12.: „You Supercrafted Box of Seeds x25!“ (Zutaten kommen aus dem Sack) und
 		// „Added 640,000 organic matter to the composter!“ / „Added 210,000 fuel to the composter!“
-		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?) x(?<n>[\\d,]+)!");
+		DEFAULTS.put("supercraft", "You Supercrafted (?<item>.+?)(?: x(?<n>[\\d,]+))?!"); // bei einem Stück ohne „x1“
 		// Compost aus dem Composter abgeholt (Nutzer 20.12.): zählt als Profit, Compost von Pests nicht
 		// Dump 0.2.34: „CHARM! You charmed the Slug and received 2 Keeled Slug Shards!“ (Shards gehen in die Hunting Box)
 		DEFAULTS.put("charmShard", "CHARM! You charmed the (?<mob>.+?) and received (?<n>[\\d,]+) (?<item>.+? Shard)s?!");
@@ -74,7 +74,8 @@ public final class Patterns {
 		// G23 Kaufpreis
 		DEFAULTS.put("ahPurchase", "You purchased (?<item>.+) for (?<price>[\\d,.]+) coins!");
 		DEFAULTS.put("bazaarSold", "\\[Bazaar\\] Sold (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
-		DEFAULTS.put("soldOnSale", "Pesterminator [IVX]+");
+		// Pest-Bücher ohne Chatzeile beim Drop (SkyHanni „noMessageDrops“): Pesterminator (Beetle), Sunset (Lunar Moth)
+		DEFAULTS.put("soldOnSale", "(?:Pesterminator|Sunset) [IVX]+");
 		DEFAULTS.put("bazaarBought", "\\[Bazaar\\] Bought (?<amount>[\\d,]+)x (?<item>.+) for (?<price>[\\d,.]+) coins!");
 		// G5/G16/G22 Sidebar
 		DEFAULTS.put("purse", "(?:Purse|Piggy): (?<purse>[\\d,]+)(?: .*)?");
